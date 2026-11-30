@@ -3,11 +3,11 @@ plugins {
 }
 
 android {
-    namespace 'com.hollidaywelding.fsig'
+    namespace 'com.hollidaywelding.hwfs'
     compileSdk 36
 
     defaultConfig {
-        applicationId "com.hollidaywelding.fsig"
+        applicationId "com.hollidaywelding.hwfs"
         minSdk 21
         // Google Play requires new apps to target a recent Android version.
         targetSdk 36
