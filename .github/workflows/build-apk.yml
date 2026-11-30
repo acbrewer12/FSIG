@@ -28,19 +28,19 @@ jobs:
         working-directory: android-twa
         run: |
           mkdir -p gradle/wrapper
-          curl -sL https://services.gradle.org/distributions/gradle-8.4-bin.zip -o gradle-8.4-bin.zip
+          curl -sL https://services.gradle.org/distributions/gradle-8.14.3-bin.zip -o gradle-8.14.3-bin.zip
           # Use gradle wrapper bootstrap
           cat > gradlew << 'GRADLEW'
           #!/bin/sh
           exec gradle "$@"
           GRADLEW
           # Actually generate the wrapper properly
-          wget -q https://raw.githubusercontent.com/gradle/gradle/v8.4.0/gradle/wrapper/gradle-wrapper.jar -O gradle/wrapper/gradle-wrapper.jar 2>/dev/null || true
+          wget -q https://raw.githubusercontent.com/gradle/gradle/v8.14.3/gradle/wrapper/gradle-wrapper.jar -O gradle/wrapper/gradle-wrapper.jar 2>/dev/null || true
 
       - name: Setup Gradle
         uses: gradle/actions/setup-gradle@v3
         with:
-          gradle-version: '8.4'
+          gradle-version: '8.14.3'
 
       - name: Decode signing key
         env:
@@ -59,6 +59,21 @@ jobs:
         env:
           FSIG_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
         run: gradle assembleDebug
+
+      - name: Build Play Store bundle (AAB)
+        if: env.FSIG_KEYSTORE_FILE != ''
+        working-directory: android-twa
+        env:
+          FSIG_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+        run: gradle bundleRelease
+
+      - name: Upload Play Store bundle artifact
+        if: env.FSIG_KEYSTORE_FILE != ''
+        uses: actions/upload-artifact@v4
+        with:
+          name: fsig-play-store-aab
+          path: android-twa/app/build/outputs/bundle/release/app-release.aab
+          retention-days: 90
 
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
@@ -80,7 +95,15 @@ jobs:
             ```
             https://github.com/acbrewer12/FSIG/releases/download/latest-apk/app-debug.apk
             ```
-          files: android-twa/app/build/outputs/apk/debug/app-debug.apk
+
+            **Play Store bundle** (upload this in Play Console, Test and release, Create new release):
+            ```
+            https://github.com/acbrewer12/FSIG/releases/download/latest-apk/app-release.aab
+            ```
+          files: |
+            android-twa/app/build/outputs/apk/debug/app-debug.apk
+            android-twa/app/build/outputs/bundle/release/app-release.aab
+          fail_on_unmatched_files: false
           make_latest: true
 
       - name: Distribute to testers via Firebase App Distribution
@@ -103,3 +126,9 @@ jobs:
           echo "" >> $GITHUB_STEP_SUMMARY
           echo "**Direct download link (backup):**" >> $GITHUB_STEP_SUMMARY
           echo "https://github.com/acbrewer12/FSIG/releases/download/latest-apk/app-debug.apk" >> $GITHUB_STEP_SUMMARY
+          echo "" >> $GITHUB_STEP_SUMMARY
+          if [ -f android-twa/app/build/outputs/bundle/release/app-release.aab ]; then
+            echo "**Play Store bundle (AAB):** https://github.com/acbrewer12/FSIG/releases/download/latest-apk/app-release.aab" >> $GITHUB_STEP_SUMMARY
+          else
+            echo "**No Play Store bundle:** add the ANDROID_KEYSTORE_BASE64 and ANDROID_KEYSTORE_PASSWORD secrets." >> $GITHUB_STEP_SUMMARY
+          fi

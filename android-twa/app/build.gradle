@@ -4,12 +4,13 @@ plugins {
 
 android {
     namespace 'com.hollidaywelding.fsig'
-    compileSdk 34
+    compileSdk 36
 
     defaultConfig {
         applicationId "com.hollidaywelding.fsig"
         minSdk 21
-        targetSdk 34
+        // Google Play requires new apps to target a recent Android version.
+        targetSdk 36
         // Every CI build gets a higher versionCode so phones install it as an update.
         // Local builds fall back to 2 (the first fixed release after 1.0 (1)).
         versionCode((System.getenv('GITHUB_RUN_NUMBER') ?: '0').toInteger() + 2)
@@ -40,6 +41,11 @@ android {
             }
         }
         release {
+            // The same key is the Play Store "upload key". Google re-signs Play installs
+            // with its own app signing key (see .well-known/assetlinks.json).
+            if (fsigKeystore) {
+                signingConfig signingConfigs.fsig
+            }
             minifyEnabled false
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
         }
