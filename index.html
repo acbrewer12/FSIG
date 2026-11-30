@@ -1096,7 +1096,7 @@
     <button class="print-btn btn-ghost auth-edit-only" onclick="newJob()">New Job</button>
     <button class="print-btn btn-ghost auth-edit-only" onclick="openVoiceInput()" title="Voice-fill job details with AI">&#127897;&#65039; Voice Fill</button>
     <button class="print-btn btn-primary auth-edit-only" onclick="saveJob()" id="save-job-btn">Save Job</button>
-    <button class="print-btn btn-ghost auth-edit-only" onclick="sendInvoiceNotification()" title="Notify admin to create invoice in Invoice Simple">&#128203; Invoice Ready</button>
+    <button class="print-btn btn-ghost auth-edit-only" onclick="sendInvoiceNotification()" title="Alert admin to create invoice in Invoice Simple">&#128203; Invoice Ready</button>
     <button class="print-btn btn-ghost auth-edit-only" onclick="textCustomer()">Text Customer</button>
     <button class="print-btn btn-ghost auth-edit-only" onclick="textCrew()">Text Crew</button>
     <button class="print-btn btn-ghost" onclick="printFull()">&#128438; Print Job PDF</button>
@@ -8178,6 +8178,16 @@ ${propPts.map(p => `        ${(+p.lng).toFixed(8)},${(+p.lat).toFixed(8)},0`).jo
       <button onclick="saveAdminPhone()" class="print-btn" style="width:100%;background:#2E7D32">Save Phone Number</button>
     </div>
     <div style="border-top:1px solid var(--border);padding-top:16px">
+      <div style="font-size:.8rem;font-weight:700;color:var(--brand);margin-bottom:8px">&#128276; Invoice Ready Push Alerts</div>
+      <div style="font-size:.73rem;color:var(--muted);margin-bottom:8px">Free phone alert sent automatically when crew taps "Invoice Ready". 1) Install the free <b>ntfy</b> app on the admin's phone. 2) Tap "Create Alert Channel", then "Open in ntfy app" and Subscribe. Keep the channel name private.</div>
+      <input id="admin-ntfy-topic" type="text" placeholder="No alert channel yet" autocomplete="off" readonly
+        style="width:100%;padding:8px;border:1px solid var(--border);border-radius:4px;font-size:.78rem;box-sizing:border-box;margin-bottom:8px;font-family:monospace">
+      <button onclick="createNtfyTopic()" class="print-btn" style="width:100%;background:#2E7D32;margin-bottom:8px">Create Alert Channel</button>
+      <a id="admin-ntfy-open" href="#" onclick="return openNtfyApp()" class="print-btn"
+        style="display:block;text-align:center;width:100%;box-sizing:border-box;background:#1565C0;color:#fff;text-decoration:none;margin-bottom:8px">Open in ntfy app</a>
+      <button onclick="sendNtfyTest()" class="print-btn btn-ghost" style="width:100%">Send Test Alert</button>
+    </div>
+    <div style="border-top:1px solid var(--border);padding-top:16px">
       <div style="font-size:.8rem;font-weight:700;color:var(--brand);margin-bottom:8px">&#127897;&#65039; Voice Fill — Claude AI Key</div>
       <div style="font-size:.73rem;color:var(--muted);margin-bottom:8px">Required for AI-powered voice-to-form. Get a key at console.anthropic.com.</div>
       <input id="claude-api-key-input" type="password" placeholder="sk-ant-..." autocomplete="off"
@@ -8324,6 +8334,8 @@ function openAdminPanel() {
   if (ck) ck.value = getClaudeKey();
   var anp = document.getElementById('admin-notify-phone');
   if (anp) anp.value = localStorage.getItem('fsig-admin-phone') || '';
+  var ant = document.getElementById('admin-ntfy-topic');
+  if (ant) ant.value = localStorage.getItem('fsig-ntfy-topic') || '';
   // Load checklist items into admin textareas
   ['residential','chainlink','pipe','ag','stain'].forEach(function(type) {
     var ta = document.getElementById('admin-cl-' + type);
@@ -8368,21 +8380,86 @@ function saveAdminPhone() {
   alert('Phone number saved.');
 }
 
-function sendInvoiceNotification() {
-  var phone = localStorage.getItem('fsig-admin-phone') || '';
-  if (!phone) { alert('No admin phone set. Admin must open Admin Settings and save a phone number under "Invoice Notification".'); return; }
+// ── Invoice Ready push alerts via ntfy.sh (free, no account) ───────────────
+var NTFY_SERVER = 'https://ntfy.sh';
+
+function createNtfyTopic() {
+  var existing = localStorage.getItem('fsig-ntfy-topic') || '';
+  if (existing && !confirm('Replace the current alert channel? Phones subscribed to the old one will stop getting alerts.')) return;
+  var bytes = new Uint8Array(12);
+  crypto.getRandomValues(bytes);
+  var rand = Array.from(bytes).map(function(b){ return ('0' + b.toString(16)).slice(-2); }).join('');
+  var topic = 'hwfs-invoice-' + rand;
+  localStorage.setItem('fsig-ntfy-topic', topic);
+  fbSet('settings/ntfyTopic', topic);
+  var el = document.getElementById('admin-ntfy-topic');
+  if (el) el.value = topic;
+  alert('Alert channel created. Now tap "Open in ntfy app" on the admin\'s phone and Subscribe.');
+}
+
+function openNtfyApp() {
+  var topic = localStorage.getItem('fsig-ntfy-topic') || '';
+  if (!topic) { alert('Tap "Create Alert Channel" first.'); return false; }
+  // ntfy:// opens the Android/iOS app straight to the subscribe screen
+  window.location.href = 'ntfy://ntfy.sh/' + topic;
+  return false;
+}
+
+function sendNtfy(title, message, tags) {
+  var topic = localStorage.getItem('fsig-ntfy-topic') || '';
+  if (!topic) return Promise.reject(new Error('no topic'));
+  // JSON to the root URL with a text/plain body avoids a CORS preflight
+  return fetch(NTFY_SERVER + '/', {
+    method: 'POST',
+    headers: { 'Content-Type': 'text/plain' },
+    body: JSON.stringify({ topic: topic, title: title, message: message, tags: tags || [], priority: 4 })
+  }).then(function(r) {
+    if (!r.ok) throw new Error('ntfy HTTP ' + r.status);
+    return r;
+  });
+}
+
+function sendNtfyTest() {
+  sendNtfy('Test alert', 'Invoice Ready alerts are working.', ['white_check_mark'])
+    .then(function(){ alert('Test alert sent. It should show on the admin\'s phone in a few seconds.'); })
+    .catch(function(e){ alert(e.message === 'no topic' ? 'Tap "Create Alert Channel" first.' : 'Could not send the test alert. Check the internet connection and try again.'); });
+}
+
+function buildInvoiceReadyMessage() {
   var s = getJobState();
   var total = parseFloat((document.getElementById('total-charged')?.textContent || '0').replace(/[^0-9.]/g, '')) || 0;
-  var msg = 'INVOICE READY\n';
-  msg += 'Job: ' + (s.jobNumber || '') + '\n';
-  msg += 'Customer: ' + (s.customerName || '') + '\n';
-  if (s.customerPhone) msg += 'Phone: ' + s.customerPhone + '\n';
+  var lines = [];
+  lines.push('Job: ' + (s.jobNumber || ''));
+  lines.push('Customer: ' + (s.customerName || ''));
+  if (s.customerPhone) lines.push('Phone: ' + s.customerPhone);
   var addr = [s.addr, s.city, s.state, s.zip].filter(Boolean).join(', ');
-  if (addr) msg += 'Address: ' + addr + '\n';
-  if (total > 0) msg += 'Total: $' + total.toFixed(2) + '\n';
-  msg += 'Status: ' + (s.jobStatus || '') + '\n';
-  msg += '\nPlease create invoice in Invoice Simple.';
-  window.open('sms:' + phone + '?body=' + encodeURIComponent(msg));
+  if (addr) lines.push('Address: ' + addr);
+  if (total > 0) lines.push('Total: $' + total.toFixed(2));
+  lines.push('Status: ' + (s.jobStatus || ''));
+  return { state: s, body: lines.join('\n') };
+}
+
+function sendInvoiceNotificationSms(body) {
+  var phone = localStorage.getItem('fsig-admin-phone') || '';
+  if (!phone) { alert('No alert channel or admin phone set. Admin must open Admin Settings and set up "Invoice Ready Push Alerts".'); return; }
+  var msg = 'INVOICE READY\n' + body + '\n\nPlease create invoice in Invoice Simple.';
+  window.location.href = 'sms:' + phone + '?body=' + encodeURIComponent(msg);
+}
+
+function sendInvoiceNotification() {
+  var m = buildInvoiceReadyMessage();
+  var topic = localStorage.getItem('fsig-ntfy-topic') || '';
+  if (!topic) { sendInvoiceNotificationSms(m.body); return; }
+  var title = 'Invoice Ready' + (m.state.customerName ? ': ' + m.state.customerName : '');
+  sendNtfy(title, m.body + '\n\nPlease create invoice in Invoice Simple.', ['receipt'])
+    .then(function() { showLeadToast('✓ Admin notified: invoice ready'); })
+    .catch(function() {
+      if (localStorage.getItem('fsig-admin-phone')) {
+        if (confirm('Could not send the push alert. Send a text to the admin instead?')) sendInvoiceNotificationSms(m.body);
+      } else {
+        alert('Could not send the push alert. Check the internet connection and try again.');
+      }
+    });
 }
 
 function closeAdminPanel() { document.getElementById('admin-pin-modal').style.display = 'none'; }
@@ -8706,6 +8783,7 @@ function startFirebaseSync() {
   _fbDb.ref('fsig/settings').on('value', function(snap) {
     var s = snap.val() || {};
     if (s.adminPhone) localStorage.setItem('fsig-admin-phone', s.adminPhone);
+    if (s.ntfyTopic)  localStorage.setItem('fsig-ntfy-topic', s.ntfyTopic);
     if (s.checklists) localStorage.setItem('fsig-checklists', s.checklists);
     if (s.gmapsKey)   localStorage.setItem('fsig-gmaps-key',  s.gmapsKey);
     if (s.claudeKey)  localStorage.setItem('fsig-claude-key', s.claudeKey);
