@@ -9,7 +9,7 @@
   <title>FSIG · Holliday Welding &amp; Fence</title>
   <!-- PWA -->
   <link rel="manifest" href="manifest.json" />
-  <meta name="theme-color" content="#1B2937" />
+  <meta name="theme-color" content="#2C241D" />
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
@@ -18,24 +18,31 @@
   <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png" />
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
   <style>
-    @import url('https://fonts.googleapis.com/css2?family=Oswald:wght@400;600;700&family=Open+Sans:wght@400;600&display=swap');
+    @import url('https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800&family=Oswald:wght@700&display=swap');
     :root {
-      --brand:        #1B2937;   /* dark steel navy */
-      --brand-light:  #253647;
-      --accent:       #C8530A;   /* burnt orange */
-      --accent-light: #E06420;
+      /* Brand palette — matched to hollidayweldingandfence.com */
+      --brand:        #2C241D;   /* espresso (site dark sections) */
+      --brand-light:  #3D332A;
+      --ink:          #162840;   /* deep navy (site headings) */
+      --accent:       #8E2C23;   /* Holliday red (site buttons/links) */
+      --accent-light: #A8392E;
+      --accent-soft:  #F6E7E4;
       --warn:         #E8820C;
       --ok:           #2E7D32;
-      --bg:           #ECEAE5;
+      --bg:           #F6F1E8;   /* site cream */
+      --bg-alt:       #FBF8F2;
       --card:         #FFFFFF;
-      --border:       #D0CCC5;
-      --text:         #1A1A1A;
-      --muted:        #5A5857;
-      --highlight:    #FFF176;
+      --border:       #E4DACB;
+      --text:         #303133;
+      --muted:        #6B6B6B;
+      --highlight:    #F7E9C3;
       --header-h:     72px;
+      --radius:       10px;
+      --shadow-sm:    0 1px 2px rgba(44,36,29,.06), 0 2px 8px rgba(44,36,29,.05);
+      --shadow-md:    0 6px 24px rgba(44,36,29,.12);
     }
     * { box-sizing: border-box; margin: 0; padding: 0; }
-    body { font-family: 'Open Sans', 'Segoe UI', Arial, sans-serif; background: var(--bg); color: var(--text); }
+    body { font-family: 'Poppins', 'Segoe UI', Arial, sans-serif; background: var(--bg); color: var(--text); }
 
     /* ── HEADER ── */
     header {
@@ -65,7 +72,7 @@
     .header-logo img { width: 100%; height: 100%; object-fit: contain; }
     .header-text {}
     .header-company {
-      font-family: 'Oswald', Arial, sans-serif;
+      font-family: 'Poppins', Arial, sans-serif;
       font-size: 1.15rem;
       font-weight: 700;
       letter-spacing: 1.5px;
@@ -95,7 +102,7 @@
       border-top: 3px solid var(--brand);
     }
     .card h2 {
-      font-family: 'Oswald', Arial, sans-serif;
+      font-family: 'Poppins', Arial, sans-serif;
       font-size: .95rem;
       font-weight: 600;
       text-transform: uppercase;
@@ -136,7 +143,7 @@
     @media(max-width:600px){ .sides-grid { grid-template-columns: 1fr; } }
 
     .side-panel h3 {
-      font-family: 'Oswald', Arial, sans-serif;
+      font-family: 'Poppins', Arial, sans-serif;
       font-size: .85rem;
       text-transform: uppercase;
       letter-spacing: .8px;
@@ -216,7 +223,7 @@
       font-weight: 700;
       font-size: .82rem;
       margin-bottom: 10px;
-      font-family: 'Oswald', Arial, sans-serif;
+      font-family: 'Poppins', Arial, sans-serif;
       letter-spacing: 1px;
     }
     .cost-section.stain  .section-label { background: var(--accent); color: #fff; }
@@ -286,7 +293,7 @@
       padding: 12px 16px;
       border-radius: 4px;
       margin-top: 10px;
-      font-family: 'Oswald', Arial, sans-serif;
+      font-family: 'Poppins', Arial, sans-serif;
     }
 
     /* ── BUTTONS ── */
@@ -301,7 +308,7 @@
       font-weight: 700;
       letter-spacing: .5px;
       text-transform: uppercase;
-      font-family: 'Oswald', Arial, sans-serif;
+      font-family: 'Poppins', Arial, sans-serif;
       white-space: nowrap;
     }
     .print-btn:hover { background: var(--accent-light); }
@@ -317,7 +324,7 @@
       cursor: pointer;
       font-size: .82rem;
       font-weight: 700;
-      font-family: 'Oswald', Arial, sans-serif;
+      font-family: 'Poppins', Arial, sans-serif;
       letter-spacing: .5px;
       text-transform: uppercase;
     }
@@ -347,7 +354,7 @@
     .summary-chip.blue  { background: #1565C0; }
     .summary-chip.brown { background: #5D4037; }
     .summary-chip.green { background: var(--ok); }
-    .summary-chip .big  { font-size: 2rem; font-weight: 700; display: block; line-height: 1.1; font-family: 'Oswald', Arial, sans-serif; }
+    .summary-chip .big  { font-size: 2rem; font-weight: 700; display: block; line-height: 1.1; font-family: 'Poppins', Arial, sans-serif; }
     .summary-chip .lbl  { font-size: .72rem; opacity: .85; margin-top: 4px; display: block; letter-spacing: .5px; text-transform: uppercase; }
 
     /* ── FACE BADGE ── */
@@ -379,7 +386,7 @@
       background: #F0EDE8;
       border: 1px solid var(--border);
     }
-    .stat-chip .sc-num { font-size: 1.5rem; font-weight: 700; display: block; line-height: 1.1; font-family: 'Oswald', Arial, sans-serif; color: var(--brand); }
+    .stat-chip .sc-num { font-size: 1.5rem; font-weight: 700; display: block; line-height: 1.1; font-family: 'Poppins', Arial, sans-serif; color: var(--brand); }
     .stat-chip .sc-lbl { font-size: .68rem; color: var(--muted); margin-top: 2px; display: block; text-transform: uppercase; letter-spacing: .5px; }
     .stat-chip.s-pending    { background: #FFF3E0; border-color: #FFCC80; }
     .stat-chip.s-pending .sc-num { color: #E65100; }
@@ -404,7 +411,7 @@
       cursor: pointer;
       font-size: .78rem;
       color: var(--muted);
-      font-family: 'Oswald', Arial, sans-serif;
+      font-family: 'Poppins', Arial, sans-serif;
       letter-spacing: .5px;
     }
     .log-filter-btn.active { background: var(--brand); color: white; border-color: var(--brand); }
@@ -428,7 +435,7 @@
       border-radius: 10px;
       font-weight: 700;
       white-space: nowrap;
-      font-family: 'Oswald', Arial, sans-serif;
+      font-family: 'Poppins', Arial, sans-serif;
       letter-spacing: .5px;
     }
     .jl-btn {
@@ -439,7 +446,7 @@
       border-radius: 4px;
       cursor: pointer;
       font-size: .78rem;
-      font-family: 'Oswald', Arial, sans-serif;
+      font-family: 'Poppins', Arial, sans-serif;
       letter-spacing: .5px;
     }
     .jl-btn:hover { background: var(--brand-light); }
@@ -464,7 +471,7 @@
     }
     .cal-day-header {
       text-align: center;
-      font-family: 'Oswald', Arial, sans-serif;
+      font-family: 'Poppins', Arial, sans-serif;
       font-size: .75rem;
       letter-spacing: .5px;
       color: var(--muted);
@@ -482,7 +489,7 @@
     .cal-day.today { border-color: var(--accent); background: #FFF8F4; }
     .cal-day.weekend { background: #F8F7F4; }
     .cal-date {
-      font-family: 'Oswald', Arial, sans-serif;
+      font-family: 'Poppins', Arial, sans-serif;
       font-size: .85rem;
       font-weight: 600;
       color: var(--brand);
@@ -524,7 +531,7 @@
 
     /* ── MODE SWITCH BAR ── */
     .mode-bar { display:flex;gap:0;margin-bottom:16px;border-radius:6px;overflow:hidden;border:3px solid var(--brand); }
-    .mode-btn { flex:1;padding:14px;font-size:1.15rem;font-weight:700;font-family:'Oswald',Arial,sans-serif;text-transform:uppercase;letter-spacing:1.5px;border:none;cursor:pointer;transition:all .15s;background:#f7f6f2;color:var(--brand); }
+    .mode-btn { flex:1;padding:14px;font-size:1.15rem;font-weight:700;font-family:'Poppins',Arial,sans-serif;text-transform:uppercase;letter-spacing:1.5px;border:none;cursor:pointer;transition:all .15s;background:#f7f6f2;color:var(--brand); }
     .mode-btn.active { background:var(--brand);color:#fff; }
     .container.mode-fence .card[data-section="stain"] { display:none !important; }
     .container.mode-stain .card[data-section="fence"] { display:none !important; }
@@ -544,7 +551,7 @@
 
     /* ── BOSS DASHBOARD ── */
     .boss-stat { background:#f5f5f5; border-radius:10px; padding:16px; text-align:center; }
-    .boss-stat-num { font-family:'Oswald',Arial,sans-serif; font-size:2rem; font-weight:700; color:var(--brand); line-height:1; }
+    .boss-stat-num { font-family:'Poppins',Arial,sans-serif; font-size:2rem; font-weight:700; color:var(--brand); line-height:1; }
     .boss-stat-lbl { font-size:.72rem; color:var(--muted); text-transform:uppercase; letter-spacing:.5px; margin-top:4px; }
 
     /* ── BOSS JOB CARDS ── */
@@ -562,7 +569,7 @@
     .pipe-tab.active { background:var(--brand);color:#fff;border-color:var(--brand); }
     .pipe-stage-hdr { display:flex;align-items:center;gap:8px;padding:8px 12px;color:#fff;border-radius:6px 6px 0 0;margin-bottom:0;font-size:.88rem;font-weight:700;letter-spacing:.5px;text-transform:uppercase; }
     .pipe-job { background:#fff;border:1px solid #e8e4df;border-left:3px solid var(--accent);border-radius:0 0 6px 6px;padding:14px 16px;margin-bottom:2px; }
-    .pipe-job-name { font-family:'Oswald',Arial,sans-serif;font-weight:700;font-size:1rem;color:var(--brand); }
+    .pipe-job-name { font-family:'Poppins',Arial,sans-serif;font-weight:700;font-size:1rem;color:var(--brand); }
     .pipe-job-meta { font-size:.8rem;color:var(--muted);margin-top:4px; }
     .pipe-badge { padding:3px 10px;border-radius:10px;font-size:.78rem;font-weight:700; }
 
@@ -760,13 +767,13 @@
     /* ── Auth / Login ──────────────────────────────────────────────────────── */
     #login-screen { position:fixed; inset:0; z-index:99999; background:linear-gradient(145deg,#162316 0%,#1a1a2e 100%); display:flex; align-items:center; justify-content:center; }
     .login-box { background:#fff; border-radius:14px; padding:32px 28px; max-width:360px; width:92%; box-shadow:0 12px 48px rgba(0,0,0,.6); }
-    .login-title { font-family:'Oswald',Arial,sans-serif; font-size:1.2rem; font-weight:700; color:var(--brand); text-align:center; margin-bottom:3px; }
+    .login-title { font-family:'Poppins',Arial,sans-serif; font-size:1.2rem; font-weight:700; color:var(--brand); text-align:center; margin-bottom:3px; }
     .login-sub { font-size:.78rem; color:var(--muted); text-align:center; margin-bottom:22px; }
     .role-grid { display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-bottom:18px; }
     .role-btn { padding:12px 6px; border:2px solid #ddd; border-radius:8px; background:#f8f8f6; cursor:pointer; font-size:.82rem; font-weight:600; font-family:inherit; line-height:1.4; text-align:center; transition:border-color .1s, background .1s; }
     .role-btn:hover { border-color:#bbb; background:#ede; }
     .role-btn.active { border-color:var(--accent); background:var(--accent); color:#fff; }
-    .login-submit { width:100%; padding:13px; background:var(--accent); color:#fff; border:none; border-radius:7px; font-size:1rem; font-weight:700; cursor:pointer; font-family:'Oswald',Arial,sans-serif; letter-spacing:.5px; }
+    .login-submit { width:100%; padding:13px; background:var(--accent); color:#fff; border:none; border-radius:7px; font-size:1rem; font-weight:700; cursor:pointer; font-family:'Poppins',Arial,sans-serif; letter-spacing:.5px; }
     .login-submit:active { background:#b84b00; }
     #login-error { color:#c0392b; font-size:.78rem; text-align:center; margin-top:8px; min-height:16px; }
     /* Role restrictions */
@@ -776,7 +783,7 @@
     body:not([data-role="admin"]) .auth-admin-only { display:none !important; }
     /* Header auth badge */
     #auth-badge { display:flex; align-items:center; gap:8px; font-size:.75rem; flex-shrink:0; }
-    #auth-badge .auth-role-name { color:#fff; font-weight:700; font-family:'Oswald',Arial,sans-serif; letter-spacing:.5px; }
+    #auth-badge .auth-role-name { color:#fff; font-weight:700; font-family:'Poppins',Arial,sans-serif; letter-spacing:.5px; }
     #auth-badge .auth-role-sub { color:rgba(255,255,255,.6); }
     #auth-signout { background:rgba(255,255,255,.15); border:1px solid rgba(255,255,255,.3); color:#fff; border-radius:4px; padding:4px 10px; cursor:pointer; font-size:.72rem; font-family:inherit; }
     #auth-signout:hover { background:rgba(255,255,255,.28); }
@@ -785,7 +792,7 @@
     /* Voice Input Modal */
     #voice-modal { position:fixed; inset:0; background:rgba(0,0,0,.72); z-index:9999; display:none; align-items:center; justify-content:center; padding:16px; }
     .voice-box { background:#fff; border-radius:16px; padding:24px 22px; max-width:420px; width:100%; box-shadow:0 12px 48px rgba(0,0,0,.45); }
-    .voice-title { font-family:'Oswald',Arial,sans-serif; font-size:1.08rem; font-weight:700; color:var(--brand); }
+    .voice-title { font-family:'Poppins',Arial,sans-serif; font-size:1.08rem; font-weight:700; color:var(--brand); }
     #voice-mic-btn { width:76px; height:76px; border-radius:50%; border:none; background:var(--brand); cursor:pointer; font-size:2rem; color:#fff; display:flex; align-items:center; justify-content:center; box-shadow:0 4px 18px rgba(200,83,10,.45); transition:transform .12s; outline:none; }
     #voice-mic-btn:active { transform:scale(.9); }
     #voice-mic-btn.recording { background:#c0392b; animation:voicePulse 1.1s ease-in-out infinite; }
@@ -799,7 +806,7 @@
     .photo-thumb .photo-remove { position:absolute; top:3px; right:3px; background:rgba(0,0,0,.6); color:#fff; border:none; border-radius:50%; width:20px; height:20px; font-size:12px; line-height:1; cursor:pointer; display:flex; align-items:center; justify-content:center; padding:0; }
     .photo-count { font-size:.75rem; color:var(--muted); margin-top:6px; }
     /* ── Lead notification toast ── */
-    #lead-toast { position:fixed; top:70px; left:50%; transform:translateX(-50%); background:#C8530A; color:#fff; padding:12px 18px; border-radius:8px; box-shadow:0 4px 18px rgba(0,0,0,.3); z-index:9990; display:none; align-items:center; gap:12px; min-width:300px; max-width:90vw; font-size:.88rem; }
+    #lead-toast { position:fixed; top:70px; left:50%; transform:translateX(-50%); background:#8E2C23; color:#fff; padding:12px 18px; border-radius:8px; box-shadow:0 4px 18px rgba(0,0,0,.3); z-index:9990; display:none; align-items:center; gap:12px; min-width:300px; max-width:90vw; font-size:.88rem; }
     #lead-toast .toast-msg { flex:1; font-weight:600; }
     #lead-toast .toast-view { background:rgba(255,255,255,.25); border:1px solid rgba(255,255,255,.5); color:#fff; padding:4px 12px; border-radius:4px; cursor:pointer; font-size:.82rem; font-family:inherit; white-space:nowrap; }
     #lead-toast .toast-close { background:none; border:none; color:#fff; font-size:1.1rem; cursor:pointer; padding:0 2px; line-height:1; }
@@ -818,6 +825,218 @@
     .qs-sent     { background:#E3F2FD; color:#1565C0; }
     .qs-accepted { background:#E8F5E9; color:#2E7D32; }
     .qs-declined { background:#FFEBEE; color:#C62828; }
+
+    /* ═══════════════════════════════════════════════════════════════════
+       BRAND REFRESH — matches hollidayweldingandfence.com
+       (Poppins, Holliday red #8E2C23, espresso #2C241D, cream #F6F1E8)
+       Visual-only overrides; no layout/behaviour hooks are changed.
+       ═══════════════════════════════════════════════════════════════════ */
+    body { font-size: 15px; line-height: 1.5; -webkit-font-smoothing: antialiased; }
+    input, select, textarea, button { font-family: inherit; }
+    ::selection { background: var(--accent); color: #fff; }
+
+    /* Focus ring — consistent across every field (incl. inline-styled ones) */
+    input:focus, select:focus, textarea:focus {
+      outline: none;
+      border-color: var(--accent) !important;
+      box-shadow: 0 0 0 3px rgba(142,44,35,.14);
+    }
+    button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+    /* Header */
+    header {
+      background: var(--brand);
+      border-bottom: 3px solid var(--accent);
+      padding: 10px 24px;
+      box-shadow: 0 2px 12px rgba(0,0,0,.18);
+    }
+    .header-logo { width: 64px; height: 64px; }
+    .header-company { font-family: 'Poppins', Arial, sans-serif; font-weight: 700; font-size: 1.05rem; letter-spacing: .06em; color: #F6F1E8; white-space: nowrap; }
+    .header-brand { flex-shrink: 0; }
+    .header-actions { flex: 1 1 auto; }
+    .header-subtitle { color: rgba(246,241,232,.62); font-weight: 500; font-size: .68rem; letter-spacing: .16em; margin-top: 3px; }
+    .header-actions { gap: 6px; justify-content: flex-end; }
+    #auth-badge { margin-right: 6px; padding-right: 12px; border-right: 1px solid rgba(255,255,255,.14); }
+    #auth-badge .auth-role-name { font-family: 'Poppins', Arial, sans-serif; font-weight: 600; letter-spacing: 0; }
+    #auth-badge .auth-role-sub { font-size: .68rem; }
+    #auth-signout { border-radius: 999px; padding: 5px 12px; font-weight: 500; }
+
+    /* Buttons */
+    .print-btn {
+      font-family: 'Poppins', Arial, sans-serif;
+      font-weight: 600;
+      text-transform: none;
+      letter-spacing: .01em;
+      border-radius: 8px;
+      padding: 9px 16px;
+      font-size: .82rem;
+      line-height: 1.2;
+      transition: background-color .15s ease, filter .15s ease, box-shadow .15s ease, transform .05s ease;
+    }
+    .print-btn:hover { filter: brightness(1.08); }
+    .print-btn:active { transform: translateY(1px); }
+    .btn-primary { background: var(--accent); box-shadow: 0 2px 8px rgba(142,44,35,.35); }
+    .btn-primary:hover { background: var(--accent-light); filter: none; }
+    .btn-ghost {
+      background: rgba(255,255,255,.06);
+      border: 1px solid rgba(255,255,255,.22);
+      color: #F6F1E8;
+      padding: 7px 11px;
+      font-weight: 500;
+      font-size: .78rem;
+    }
+    .btn-ghost:hover { background: rgba(255,255,255,.14); border-color: rgba(255,255,255,.4); filter: none; }
+    .jl-btn { font-family: 'Poppins', Arial, sans-serif; border-radius: 8px; font-weight: 500; letter-spacing: 0; }
+    .jl-del { border-radius: 8px; }
+    .add-btn { border-radius: 8px; border-width: 1.5px; padding: 8px 10px; transition: all .15s; }
+    .add-btn:hover { background: var(--accent-soft); }
+
+    /* Layout + cards */
+    .container { max-width: 1120px; padding: 24px 16px 48px; }
+    .card {
+      border-top: none;
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      box-shadow: var(--shadow-sm);
+      padding: 22px 24px;
+    }
+    .card h2 {
+      font-family: 'Poppins', Arial, sans-serif;
+      font-size: 1.08rem;
+      font-weight: 700;
+      text-transform: none;
+      letter-spacing: -.01em;
+      color: var(--ink);
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 12px;
+      margin-bottom: 18px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .card h2::before {
+      content: '';
+      flex: 0 0 auto;
+      width: 4px;
+      height: 1.05em;
+      border-radius: 2px;
+      background: var(--accent);
+    }
+    .card h2[style*="margin:0"] { border-bottom: none; padding-bottom: 0; }
+    body[data-role="admin"] .crew-card h2::after { margin-left: auto; color: var(--muted); }
+    body[data-role="admin"] .crew-card h2 { cursor: pointer; }
+    body[data-role="admin"] .crew-card:not(.expanded) h2 { border-bottom-color: transparent; padding-bottom: 0; margin-bottom: 0; }
+
+    /* Fence / Stain switch */
+    .mode-bar {
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      background: var(--card);
+      padding: 5px;
+      gap: 5px;
+      box-shadow: var(--shadow-sm);
+      margin-bottom: 20px;
+    }
+    .mode-bar .mode-btn {
+      border-radius: 10px;
+      background: transparent;
+      color: var(--muted);
+      font-size: 1rem;
+      font-weight: 600;
+      text-transform: none;
+      letter-spacing: .01em;
+      padding: 12px;
+    }
+    .mode-bar .mode-btn:hover:not(.active) { background: var(--bg-alt); color: var(--text); }
+    .mode-bar .mode-btn.active { background: var(--brand); color: #fff; box-shadow: 0 2px 8px rgba(44,36,29,.25); }
+
+    /* Dashboard + stat tiles */
+    .boss-stat { background: var(--bg-alt); border: 1px solid var(--border); border-radius: 12px; padding: 18px 14px; }
+    .boss-stat-num { font-family: 'Poppins', Arial, sans-serif; font-weight: 700; font-size: 1.85rem; color: var(--ink); letter-spacing: -.02em; }
+    .boss-stat-lbl { font-weight: 600; letter-spacing: .08em; font-size: .68rem; margin-top: 6px; }
+    .stat-chip { border-radius: 12px; padding: 10px 6px; }
+    .stat-chip .sc-num { font-family: 'Poppins', Arial, sans-serif; color: var(--ink); }
+    .stat-chip .sc-lbl { font-weight: 600; letter-spacing: .06em; }
+    .summary-chip { border-radius: 12px; }
+    .summary-chip .big { font-family: 'Poppins', Arial, sans-serif; letter-spacing: -.02em; }
+
+    /* Pipeline */
+    .pipe-stage-hdr { border-radius: 10px 10px 0 0; font-size: .74rem; letter-spacing: .1em; padding: 9px 14px; font-weight: 600; }
+    .pipe-job { border-color: var(--border); border-left: 3px solid var(--accent); border-radius: 0 0 10px 10px; transition: box-shadow .15s; }
+    .pipe-job:hover { box-shadow: var(--shadow-sm); }
+    .pipe-job-name { font-family: 'Poppins', Arial, sans-serif; font-weight: 600; color: var(--ink); }
+    .pipe-job .print-btn { border-radius: 6px; font-weight: 500; }
+    .pipe-tab { border-radius: 999px; border-width: 1px; }
+    .boss-job-card { border-radius: 12px; }
+
+    /* Pills, filters, badges */
+    .log-filter-btn { font-family: 'Poppins', Arial, sans-serif; font-weight: 500; letter-spacing: 0; padding: 6px 14px; transition: all .15s; }
+    .log-filter-btn:hover:not(.active) { border-color: var(--accent); color: var(--accent); }
+    .log-filter-btn.active { background: var(--brand); border-color: var(--brand); }
+    .job-status-badge { font-family: 'Poppins', Arial, sans-serif; font-weight: 600; letter-spacing: 0; }
+    .cost-section .section-label { font-family: 'Poppins', Arial, sans-serif; border-radius: 999px; font-weight: 600; letter-spacing: .06em; font-size: .74rem; padding: 4px 14px; }
+    .side-panel h3 { font-family: 'Poppins', Arial, sans-serif; border-radius: 8px; font-weight: 600; letter-spacing: .04em; }
+
+    /* Fields that were square-cornered */
+    .addr-row input, .gates-row input, .gates-row select, .stretch-row input, .stretch-row select,
+    .inv-form-field input, .inv-form-field select { border-radius: 8px; }
+    .scope-grid { border-radius: 10px; background: var(--bg-alt); }
+    .job-log-item { border-radius: 10px; background: var(--bg-alt); }
+    .gross-total { border-radius: 10px; font-family: 'Poppins', Arial, sans-serif; }
+    .storage-bar-wrap { border-radius: 10px; background: var(--bg-alt); border: 1px solid var(--border); }
+    .inv-item { border: 1px solid var(--border); border-radius: 10px; }
+    #planning-map { border-radius: 10px; }
+
+    /* Calendar */
+    .cal-day { border-radius: 8px; border-color: var(--border); }
+    .cal-day.weekend { background: var(--bg-alt); }
+    .cal-day.today { background: var(--accent-soft); border-color: var(--accent); }
+    .cal-day-header { font-family: 'Poppins', Arial, sans-serif; font-weight: 600; letter-spacing: .08em; }
+    .cal-date { font-family: 'Poppins', Arial, sans-serif; color: var(--ink); }
+
+    /* Contacts dropdown */
+    .contacts-dropdown { border-radius: 10px; box-shadow: var(--shadow-md); }
+    .contacts-item:hover { background: var(--accent-soft); }
+
+    /* Login */
+    #login-screen {
+      background:
+        radial-gradient(1200px 600px at 15% -10%, rgba(142,44,35,.35), transparent 60%),
+        linear-gradient(160deg, #2C241D 0%, #1E1813 100%);
+      padding: 16px;
+    }
+    .login-box { border-radius: 18px; padding: 32px 28px 22px; max-width: 380px; background: linear-gradient(var(--accent), var(--accent)) top / 100% 5px no-repeat, #fff; box-shadow: 0 24px 64px rgba(0,0,0,.55); }
+    .login-logo { display: flex; justify-content: center; margin-bottom: 14px; }
+    .login-logo img { width: 92px; height: auto; display: block; }
+    .login-title { font-family: 'Poppins', Arial, sans-serif; font-weight: 700; font-size: 1.2rem; color: var(--ink); letter-spacing: -.01em; }
+    .login-sub { letter-spacing: .14em; text-transform: uppercase; font-size: .68rem; font-weight: 600; color: var(--accent); }
+    .role-btn { border: 1.5px solid var(--border); background: var(--bg-alt); border-radius: 12px; font-weight: 500; color: var(--text); padding: 14px 6px; transition: all .15s; }
+    .role-btn:hover { border-color: var(--accent); background: var(--accent-soft); }
+    .role-btn.active { border-color: var(--accent); background: var(--accent); color: #fff; box-shadow: 0 4px 12px rgba(142,44,35,.3); }
+    .login-submit { font-family: 'Poppins', Arial, sans-serif; font-weight: 600; border-radius: 10px; letter-spacing: .02em; box-shadow: 0 4px 14px rgba(142,44,35,.35); transition: background .15s; }
+    .login-submit:hover { background: var(--accent-light); }
+    .login-submit:active { background: #74241C; }
+
+    /* Toasts + modals */
+    #lead-toast, #update-banner { border-radius: 12px; box-shadow: var(--shadow-md); }
+    #update-banner { background: var(--ink); }
+    .quote-modal-box, .voice-box { border-radius: 16px; }
+    .voice-title { font-family: 'Poppins', Arial, sans-serif; color: var(--ink); }
+    #voice-mic-btn { background: var(--accent); box-shadow: 0 4px 18px rgba(142,44,35,.4); }
+
+    /* Phone layout: compact header with a tidy 2-column action grid */
+    @media (max-width: 720px) {
+      header { flex-wrap: wrap; padding: 12px 16px; gap: 12px; }
+      .header-logo { width: 52px; height: 52px; }
+      .header-company { font-size: .98rem; }
+      .header-actions { width: 100%; display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+      .header-actions > .print-btn { width: 100%; padding: 9px 8px; }
+      #auth-badge { grid-column: 1 / -1; justify-content: space-between; border-right: none; margin: 0; padding: 0 0 8px; border-bottom: 1px solid rgba(255,255,255,.12); }
+      #auth-badge > div { display: flex; align-items: baseline; gap: 6px; }
+      .card { padding: 18px 16px; border-radius: 12px; }
+      .container { padding: 16px 12px 40px; }
+    }
+
     /* ── Quote Print View ── */
     #quote-print-modal { position:fixed; inset:0; background:rgba(0,0,0,.65); z-index:9999; display:none; align-items:flex-start; justify-content:center; overflow-y:auto; padding:20px 0; }
     .qp-box { background:#fff; color:#111; width:100%; max-width:680px; margin:auto; padding:32px 36px; border-radius:4px; box-shadow:0 8px 48px rgba(0,0,0,.4); font-family:Arial,sans-serif; }
@@ -867,14 +1086,14 @@
       <div><div class="auth-role-name" id="auth-role-label">—</div><div class="auth-role-sub">signed in</div></div>
       <button id="auth-signout" onclick="doLogout()">Sign Out</button>
     </div>
-    <button class="print-btn auth-admin-only" onclick="openAdminPanel()" style="background:#6A1B9A;font-size:.75rem">&#9881; Admin</button>
-    <button class="print-btn auth-edit-only" onclick="newJob()" style="background:#374a5a">New Job</button>
-    <button class="print-btn auth-edit-only" onclick="openVoiceInput()" style="background:#1565C0;font-size:.8rem" title="Voice-fill job details with AI">&#127897;&#65039; Voice Fill</button>
-    <button class="print-btn auth-edit-only" onclick="saveJob()" id="save-job-btn">Save Job</button>
-    <button class="print-btn auth-edit-only" onclick="sendInvoiceNotification()" style="background:#5D4037" title="Notify admin to create invoice in Invoice Simple">&#128203; Invoice Ready</button>
-    <button class="print-btn auth-edit-only" onclick="textCustomer()" style="background:#2E7D32">Text Customer</button>
-    <button class="print-btn auth-edit-only" onclick="textCrew()" style="background:#1565C0">Text Crew</button>
-    <button class="print-btn" onclick="printFull()" style="font-size:.75rem;padding:6px 14px">&#128438; Print Job PDF</button>
+    <button class="print-btn btn-ghost auth-admin-only" onclick="openAdminPanel()">&#9881; Admin</button>
+    <button class="print-btn btn-ghost auth-edit-only" onclick="newJob()">New Job</button>
+    <button class="print-btn btn-ghost auth-edit-only" onclick="openVoiceInput()" title="Voice-fill job details with AI">&#127897;&#65039; Voice Fill</button>
+    <button class="print-btn btn-primary auth-edit-only" onclick="saveJob()" id="save-job-btn">Save Job</button>
+    <button class="print-btn btn-ghost auth-edit-only" onclick="sendInvoiceNotification()" title="Notify admin to create invoice in Invoice Simple">&#128203; Invoice Ready</button>
+    <button class="print-btn btn-ghost auth-edit-only" onclick="textCustomer()">Text Customer</button>
+    <button class="print-btn btn-ghost auth-edit-only" onclick="textCrew()">Text Crew</button>
+    <button class="print-btn btn-ghost" onclick="printFull()">&#128438; Print Job PDF</button>
   </div>
 </header>
 
@@ -966,7 +1185,7 @@
   <!-- Schedule Modal -->
   <div id="pipe-schedule-modal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:9999;align-items:center;justify-content:center">
     <div style="background:#fff;border-radius:10px;padding:28px;max-width:340px;width:90%;box-shadow:0 8px 32px rgba(0,0,0,.3)">
-      <div style="font-family:'Oswald',Arial,sans-serif;font-size:1.1rem;font-weight:700;color:var(--brand);margin-bottom:16px">&#128197; Schedule Job</div>
+      <div style="font-family:'Poppins',Arial,sans-serif;font-size:1.1rem;font-weight:700;color:var(--brand);margin-bottom:16px">&#128197; Schedule Job</div>
       <div id="pipe-sched-job-name" style="font-weight:600;margin-bottom:14px;color:var(--accent)"></div>
       <label style="font-size:.8rem;color:var(--muted);display:block;margin-bottom:4px">Start Date</label>
       <input id="pipe-sched-date" type="date" style="width:100%;padding:8px;border:1px solid var(--border);border-radius:5px;font-size:1rem;margin-bottom:12px">
@@ -982,7 +1201,7 @@
   <!-- Send Bid Modal -->
   <div id="pipe-bid-modal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:9999;align-items:center;justify-content:center">
     <div style="background:#fff;border-radius:10px;padding:24px;max-width:380px;width:93%;box-shadow:0 8px 32px rgba(0,0,0,.3)">
-      <div style="font-family:'Oswald',Arial,sans-serif;font-size:1.1rem;font-weight:700;color:var(--brand);margin-bottom:4px">&#128178; Send Bid</div>
+      <div style="font-family:'Poppins',Arial,sans-serif;font-size:1.1rem;font-weight:700;color:var(--brand);margin-bottom:4px">&#128178; Send Bid</div>
       <div id="pipe-bid-customer" style="font-weight:600;color:var(--accent);margin-bottom:2px;font-size:.95rem"></div>
       <div id="pipe-bid-contact" style="font-size:.8rem;color:var(--muted);margin-bottom:14px"></div>
       <label style="font-size:.78rem;color:var(--muted);display:block;margin-bottom:4px;text-transform:uppercase;letter-spacing:.4px">Bid Amount</label>
@@ -997,7 +1216,7 @@
         placeholder="Hi [Name], your estimate is ready..."></textarea>
       <div style="display:flex;flex-direction:column;gap:8px">
         <button onclick="sendBidViaSms()" class="print-btn" style="background:#1565C0;font-size:.9rem">&#128241; Send via Text Message</button>
-        <button onclick="confirmSendBid()" class="print-btn" style="background:#C8530A;font-size:.9rem">&#128178; Mark Bid as Sent</button>
+        <button onclick="confirmSendBid()" class="print-btn" style="background:#8E2C23;font-size:.9rem">&#128178; Mark Bid as Sent</button>
         <button onclick="closeBidModal()" class="print-btn" style="background:#5f6368;font-size:.88rem">Cancel</button>
       </div>
     </div>
@@ -1169,7 +1388,7 @@
         <button class="print-btn" onclick="syncFenceMapToPlan()" style="font-size:.76rem;padding:3px 10px;background:#1B5E20">&#128506; Sync to Map</button>
         <button class="print-btn" onclick="squareFenceMap()" style="font-size:.76rem;padding:3px 10px;background:#1565C0">&#9632; Square Up</button>
         <span style="width:1px;height:24px;background:#ddd;display:inline-block;margin:0 2px"></span>
-        <button id="fmtool-draw" class="print-btn fm-tool-btn" onclick="setFmTool('draw')" style="font-size:.76rem;padding:3px 10px;background:#C8530A">&#9999; Draw</button>
+        <button id="fmtool-draw" class="print-btn fm-tool-btn" onclick="setFmTool('draw')" style="font-size:.76rem;padding:3px 10px;background:#8E2C23">&#9999; Draw</button>
         <button id="fmtool-move" class="print-btn fm-tool-btn" onclick="setFmTool('move')" style="font-size:.76rem;padding:3px 10px;background:#5f6368">&#8598; Move</button>
         <button id="fmtool-gate" class="print-btn fm-tool-btn" onclick="setFmTool('gate')" style="font-size:.76rem;padding:3px 10px;background:#5f6368">&#128682; Gate</button>
       </div>
@@ -1280,7 +1499,7 @@
   <div class="card">
     <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px">
       <h2 style="margin:0">Quotes &amp; Estimates</h2>
-      <button class="print-btn auth-edit-only" onclick="openQuoteForm(null)" style="background:#C8530A;padding:7px 14px">+ New Quote</button>
+      <button class="print-btn auth-edit-only" onclick="openQuoteForm(null)" style="background:#8E2C23;padding:7px 14px">+ New Quote</button>
     </div>
     <div id="quote-list-wrap">
       <div style="color:var(--muted);font-size:.85rem;font-style:italic">No quotes yet.</div>
@@ -1291,7 +1510,7 @@
   <div id="quote-modal" onclick="if(event.target===this)closeQuoteModal()">
     <div class="quote-modal-box">
       <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px">
-        <div style="font-family:'Oswald',Arial,sans-serif;font-size:1.15rem;font-weight:700;color:var(--brand)" id="quote-modal-title">New Estimate</div>
+        <div style="font-family:'Poppins',Arial,sans-serif;font-size:1.15rem;font-weight:700;color:var(--brand)" id="quote-modal-title">New Estimate</div>
         <button onclick="closeQuoteModal()" style="background:none;border:none;font-size:1.3rem;cursor:pointer;color:var(--muted)">&times;</button>
       </div>
 
@@ -1415,7 +1634,7 @@
   <div id="quote-print-modal" onclick="if(event.target===this)closeQuotePrint()">
     <div class="qp-box">
       <div class="qp-print-actions" style="display:flex;gap:8px;margin-bottom:16px;justify-content:flex-end">
-        <button onclick="window.print()" class="print-btn" style="background:#C8530A">&#128196; Print / Save PDF</button>
+        <button onclick="window.print()" class="print-btn" style="background:#8E2C23">&#128196; Print / Save PDF</button>
         <button onclick="closeQuotePrint()" class="print-btn" style="background:#546E7A">&times; Close</button>
       </div>
       <div id="quote-print-body"></div>
@@ -1427,7 +1646,7 @@
     <h2>Schedule</h2>
     <div style="display:flex;align-items:center;gap:10px;margin-bottom:14px;flex-wrap:wrap">
       <button class="print-btn" onclick="calWeekOffset--;renderCalendar()" style="padding:7px 14px;background:var(--brand-light)">&#9664;</button>
-      <span id="cal-week-label" style="flex:1;text-align:center;font-family:'Oswald',Arial,sans-serif;font-weight:600;font-size:.95rem;letter-spacing:.5px"></span>
+      <span id="cal-week-label" style="flex:1;text-align:center;font-family:'Poppins',Arial,sans-serif;font-weight:600;font-size:.95rem;letter-spacing:.5px"></span>
       <button class="print-btn" onclick="calWeekOffset++;renderCalendar()" style="padding:7px 14px;background:var(--brand-light)">&#9654;</button>
       <button class="print-btn" onclick="calWeekOffset=0;renderCalendar()" style="padding:7px 14px;font-size:.75rem;background:#374a5a">Today</button>
     </div>
@@ -1437,12 +1656,12 @@
       <div class="cal-day-header">Wed</div>
       <div class="cal-day-header">Thu</div>
       <div class="cal-day-header">Fri</div>
-      <div class="cal-day-header" style="color:#C8530A">Sat</div>
-      <div class="cal-day-header" style="color:#C8530A">Sun</div>
+      <div class="cal-day-header" style="color:#8E2C23">Sat</div>
+      <div class="cal-day-header" style="color:#8E2C23">Sun</div>
     </div>
     <div class="cal-grid" id="cal-grid" style="margin-top:4px"></div>
     <div style="margin-top:14px">
-      <div style="font-family:'Oswald',Arial,sans-serif;font-size:.8rem;text-transform:uppercase;letter-spacing:.5px;color:var(--muted);margin-bottom:8px">
+      <div style="font-family:'Poppins',Arial,sans-serif;font-size:.8rem;text-transform:uppercase;letter-spacing:.5px;color:var(--muted);margin-bottom:8px">
         Unscheduled &nbsp;<span id="unscheduled-count" style="background:#eee;border-radius:10px;padding:1px 8px">0</span>
       </div>
       <div id="unscheduled-list" style="display:flex;flex-wrap:wrap;gap:8px"></div>
@@ -1458,7 +1677,7 @@
       <button class="print-btn" onclick="closePlanningLine()" style="background:#374a5a">Close Loop</button>
       <button class="print-btn" onclick="undoLastPoint()" style="background:#374a5a">&#8617; Undo</button>
       <button class="print-btn" onclick="clearPlanningMap()" style="background:#c0392b">Clear</button>
-      <button class="print-btn stain-mode-title" onclick="updatePlanStainOverlay()" style="background:#C8530A;font-size:.75rem">&#128396; Update Stain Overlay</button>
+      <button class="print-btn stain-mode-title" onclick="updatePlanStainOverlay()" style="background:#8E2C23;font-size:.75rem">&#128396; Update Stain Overlay</button>
     </div>
     <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:8px">
       <button class="print-btn" onclick="savePlanSnapshot()" style="background:#27ae60" id="save-plan-btn">&#128190; Save Plan</button>
@@ -1478,7 +1697,7 @@
     <div class="planner-wrap">
       <div id="planning-map"></div>
       <div>
-        <div style="font-family:'Oswald',Arial,sans-serif;font-size:.82rem;text-transform:uppercase;letter-spacing:.5px;color:var(--brand);margin-bottom:8px;border-bottom:2px solid var(--accent);padding-bottom:4px">Measurements</div>
+        <div style="font-family:'Poppins',Arial,sans-serif;font-size:.82rem;text-transform:uppercase;letter-spacing:.5px;color:var(--brand);margin-bottom:8px;border-bottom:2px solid var(--accent);padding-bottom:4px">Measurements</div>
         <div id="planning-measurements"><div style="color:var(--muted);font-size:.8rem">Trace the fence line on the map to see measurements here.</div></div>
       </div>
     </div>
@@ -1985,7 +2204,7 @@
 
     <!-- Hoover Stretches UI -->
     <div id="parts-stretches-wrap" style="margin-bottom:14px;padding:12px 14px;background:#EEF2FF;border-radius:4px;border:1px solid #9FA8DA">
-      <div style="font-family:'Oswald',Arial,sans-serif;font-size:.82rem;text-transform:uppercase;letter-spacing:.5px;color:#3949AB;margin-bottom:4px;border-bottom:1px solid #C5CAE9;padding-bottom:4px">
+      <div style="font-family:'Poppins',Arial,sans-serif;font-size:.82rem;text-transform:uppercase;letter-spacing:.5px;color:#3949AB;margin-bottom:4px;border-bottom:1px solid #C5CAE9;padding-bottom:4px">
         Hoover Stretches — each straight run is one stretch; gates &amp; corners end a stretch
       </div>
       <div style="font-size:.75rem;color:#5c6bc0;margin-bottom:10px">
@@ -2001,8 +2220,8 @@
         Closed loop (polygon — last stretch returns to first point)
       </label>
       <div style="margin-top:6px;font-size:.8rem;color:#3949AB;font-weight:600">
-        Line posts: <span id="stretch-linepost-count" style="font-family:'Oswald',Arial,sans-serif;font-size:1rem">0</span>
-        &nbsp;·&nbsp; Terminal posts: <span id="stretch-terminal-count" style="font-family:'Oswald',Arial,sans-serif;font-size:1rem">0</span>
+        Line posts: <span id="stretch-linepost-count" style="font-family:'Poppins',Arial,sans-serif;font-size:1rem">0</span>
+        &nbsp;·&nbsp; Terminal posts: <span id="stretch-terminal-count" style="font-family:'Poppins',Arial,sans-serif;font-size:1rem">0</span>
         <span id="stretch-terminal-note" style="font-weight:400;font-size:.72rem;color:#7986CB;margin-left:4px"></span>
       </div>
     </div>
@@ -2033,7 +2252,7 @@
 
     <!-- Ag / Farm Fence Options -->
     <div id="parts-ag-opts" style="display:none;margin-bottom:14px;padding:12px 14px;background:#F1F8E9;border-radius:4px;border:1px solid #AED581">
-      <div style="font-family:'Oswald',Arial,sans-serif;font-size:.82rem;text-transform:uppercase;letter-spacing:.5px;color:#33691E;margin-bottom:8px;border-bottom:1px solid #AED581;padding-bottom:4px">
+      <div style="font-family:'Poppins',Arial,sans-serif;font-size:.82rem;text-transform:uppercase;letter-spacing:.5px;color:#33691E;margin-bottom:8px;border-bottom:1px solid #AED581;padding-bottom:4px">
         Ag / Farm Fence Options
       </div>
       <div style="margin-bottom:10px">
@@ -2125,7 +2344,7 @@
     <button class="print-btn" onclick="calcParts()" style="margin-bottom:16px">Calculate Parts List</button>
 
     <div id="parts-results" style="display:none">
-      <div style="font-family:'Oswald',Arial,sans-serif;font-size:.9rem;text-transform:uppercase;letter-spacing:1px;color:var(--brand);border-bottom:2px solid var(--accent);padding-bottom:5px;margin-bottom:10px">Parts List</div>
+      <div style="font-family:'Poppins',Arial,sans-serif;font-size:.9rem;text-transform:uppercase;letter-spacing:1px;color:var(--brand);border-bottom:2px solid var(--accent);padding-bottom:5px;margin-bottom:10px">Parts List</div>
       <div id="parts-table"></div>
     </div>
   </div>
@@ -4316,7 +4535,7 @@
       return `<div class="boss-job-card" onclick="loadJob(${j.id})" style="cursor:pointer">
   <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:10px">
     <div style="flex:1;min-width:0">
-      <div style="font-family:'Oswald',Arial,sans-serif;font-size:1.15rem;font-weight:700;color:var(--brand);white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${escHtml(j.label || 'Unnamed')}</div>
+      <div style="font-family:'Poppins',Arial,sans-serif;font-size:1.15rem;font-weight:700;color:var(--brand);white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${escHtml(j.label || 'Unnamed')}</div>
       ${sub ? `<div style="font-size:.82rem;color:var(--muted);margin-top:2px">&#128205; ${escHtml(sub)}</div>` : ''}
     </div>
     ${statusBadge(j.status)}
@@ -4455,11 +4674,11 @@
     }
   });
   var PIPE_STAGES = [
-    { id:'lead',        label:'Lead / Needs Bid', color:'#C8530A' },
-    { id:'bid-sent',    label:'Sent Bid',           color:'#1565C0' },
-    { id:'scheduled',   label:'Scheduled',         color:'#6A1B9A' },
-    { id:'in-progress', label:'In Progress',        color:'#E65100' },
-    { id:'complete',    label:'Complete',           color:'#2E7D32' },
+    { id:'lead',        label:'Lead / Needs Bid', color:'#8E2C23' },
+    { id:'bid-sent',    label:'Sent Bid',           color:'#162840' },
+    { id:'scheduled',   label:'Scheduled',         color:'#4F5D73' },
+    { id:'in-progress', label:'In Progress',        color:'#B5651D' },
+    { id:'complete',    label:'Complete',           color:'#3D6B3A' },
   ];
   function getPipeline() { try { return JSON.parse(localStorage.getItem('fsig-pipeline')||'[]'); } catch(e) { return []; } }
   function savePipeline(a) {
@@ -5179,7 +5398,7 @@
       return '<div class="boss-job-card" style="cursor:pointer" onclick="openQuoteForm(' + q.id + ')">'
         + '<div style="display:flex;align-items:flex-start;justify-content:space-between;gap:8px">'
         + '<div>'
-        + '<div style="font-family:\'Oswald\',Arial,sans-serif;font-size:1rem;font-weight:700;color:var(--brand)">' + escHtml(q.quoteNumber) + ' — ' + escHtml(q.customerName) + '</div>'
+        + '<div style="font-family:\'Poppins\',Arial,sans-serif;font-size:1rem;font-weight:700;color:var(--brand)">' + escHtml(q.quoteNumber) + ' — ' + escHtml(q.customerName) + '</div>'
         + (q.customerAddress ? '<div style="font-size:.78rem;color:var(--muted);margin-top:2px">&#128205; ' + escHtml(q.customerAddress) + '</div>' : '')
         + '</div>'
         + '<span class="quote-status-badge ' + (statusCls[q.status] || 'qs-draft') + '">' + (statusLabel[q.status] || q.status) + '</span>'
@@ -6184,13 +6403,13 @@
     const cats = [...new Set(items.map(i => i.cat))];
     let html = `<table style="width:100%;border-collapse:collapse;font-size:.88rem">
       <tr style="background:var(--brand);color:white">
-        <th style="padding:6px 10px;text-align:left;font-family:'Oswald',Arial,sans-serif;letter-spacing:.5px">Item</th>
-        <th style="padding:6px 10px;text-align:right;font-family:'Oswald',Arial,sans-serif;letter-spacing:.5px">Qty</th>
-        <th style="padding:6px 10px;text-align:left;font-family:'Oswald',Arial,sans-serif;letter-spacing:.5px">Unit</th>
+        <th style="padding:6px 10px;text-align:left;font-family:'Poppins',Arial,sans-serif;letter-spacing:.5px">Item</th>
+        <th style="padding:6px 10px;text-align:right;font-family:'Poppins',Arial,sans-serif;letter-spacing:.5px">Qty</th>
+        <th style="padding:6px 10px;text-align:left;font-family:'Poppins',Arial,sans-serif;letter-spacing:.5px">Unit</th>
       </tr>`;
 
     cats.forEach(cat => {
-      html += `<tr><td colspan="3" style="padding:5px 10px 2px;font-weight:700;font-family:'Oswald',Arial,sans-serif;font-size:.8rem;letter-spacing:.5px;color:var(--accent);background:#FFF8F4;text-transform:uppercase">${cat}</td></tr>`;
+      html += `<tr><td colspan="3" style="padding:5px 10px 2px;font-weight:700;font-family:'Poppins',Arial,sans-serif;font-size:.8rem;letter-spacing:.5px;color:var(--accent);background:#FFF8F4;text-transform:uppercase">${cat}</td></tr>`;
       items.filter(i => i.cat === cat && i.qty > 0).forEach(i => {
         html += `<tr style="border-bottom:1px solid #F0EDE8">
           <td style="padding:5px 10px;color:var(--text)">${i.name}</td>
@@ -6348,7 +6567,7 @@
     drawMode = m;
     const fb = document.getElementById('mode-fence-btn');
     const pb = document.getElementById('mode-prop-btn');
-    if (fb) { fb.style.background = m === 'fence' ? '#C8530A' : '#374a5a'; fb.style.borderColor = m === 'fence' ? '#fff' : 'transparent'; }
+    if (fb) { fb.style.background = m === 'fence' ? '#8E2C23' : '#374a5a'; fb.style.borderColor = m === 'fence' ? '#fff' : 'transparent'; }
     if (pb) { pb.style.background = m === 'property' ? '#1A73E8' : '#374a5a'; pb.style.borderColor = m === 'property' ? '#fff' : 'transparent'; }
   }
 
@@ -7259,7 +7478,7 @@ ${propPts.map(p => `        ${(+p.lng).toFixed(8)},${(+p.lat).toFixed(8)},0`).jo
     _fmTool = tool;
     ['draw','move','gate'].forEach(function(t) {
       var btn = document.getElementById('fmtool-' + t);
-      if (btn) btn.style.background = (t === tool) ? '#C8530A' : '#5f6368';
+      if (btn) btn.style.background = (t === tool) ? '#8E2C23' : '#5f6368';
     });
     var c = document.getElementById('fence-map-canvas');
     if (c) c.style.cursor = (tool === 'move') ? 'grab' : (tool === 'gate') ? 'cell' : 'crosshair';
@@ -7891,7 +8110,8 @@ ${propPts.map(p => `        ${(+p.lng).toFixed(8)},${(+p.lat).toFixed(8)},0`).jo
 <!-- Login Screen -->
 <div id="login-screen">
   <div class="login-box">
-    <div class="login-title">&#128296; Holliday Welding &amp; Fence</div>
+    <div class="login-logo"><img src="images/logo-color.webp" alt="Holliday Welding &amp; Fence"></div>
+    <div class="login-title">Holliday Welding &amp; Fence</div>
     <div class="login-sub">FSIG &nbsp;·&nbsp; Jobsite Analysis</div>
     <div style="font-size:.78rem;color:var(--muted);margin-bottom:10px;text-align:center;font-weight:600">Choose your role</div>
     <div class="role-grid">
@@ -7931,7 +8151,7 @@ ${propPts.map(p => `        ${(+p.lng).toFixed(8)},${(+p.lat).toFixed(8)},0`).jo
 <!-- Admin PIN Management Modal -->
 <div id="admin-pin-modal">
   <div style="background:#fff;border-radius:12px;padding:28px;max-width:360px;width:92%;box-shadow:0 8px 32px rgba(0,0,0,.35);max-height:90vh;overflow-y:auto">
-    <div style="font-family:'Oswald',Arial,sans-serif;font-size:1.05rem;font-weight:700;color:var(--brand);margin-bottom:18px">&#9881; Admin Settings</div>
+    <div style="font-family:'Poppins',Arial,sans-serif;font-size:1.05rem;font-weight:700;color:var(--brand);margin-bottom:18px">&#9881; Admin Settings</div>
     <div style="display:flex;justify-content:flex-end;margin-bottom:16px">
       <button onclick="closeAdminPanel()" class="print-btn" style="background:#5f6368">Close</button>
     </div>
@@ -8009,7 +8229,7 @@ ${propPts.map(p => `        ${(+p.lng).toFixed(8)},${(+p.lat).toFixed(8)},0`).jo
         <textarea id="google-email-roles" rows="4" placeholder="boss@company.com=admin&#10;foreman@company.com=fencer"
           style="width:100%;padding:7px 8px;border:1px solid var(--border);border-radius:4px;font-size:.78rem;margin-top:3px;resize:vertical;font-family:inherit;box-sizing:border-box"></textarea>
       </label>
-      <button onclick="saveGoogleAuth()" class="print-btn" style="width:100%;background:#C8530A">Save Google Auth</button>
+      <button onclick="saveGoogleAuth()" class="print-btn" style="width:100%;background:#8E2C23">Save Google Auth</button>
     </div>
   </div>
 </div>

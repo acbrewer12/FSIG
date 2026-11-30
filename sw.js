@@ -1,10 +1,10 @@
-const CACHE = 'fsig-v1';
+const CACHE = 'fsig-v2';
 const ASSETS = [
   './index.html',
   './manifest.json',
   './icons/icon-192.png',
   './icons/icon-512.png',
-  'https://fonts.googleapis.com/css2?family=Oswald:wght@400;600;700&family=Inter:wght@400;500;600;700&display=swap'
+  'https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800&family=Oswald:wght@700&display=swap'
 ];
 
 self.addEventListener('install', e => {
