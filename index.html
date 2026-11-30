@@ -833,6 +833,9 @@
        ═══════════════════════════════════════════════════════════════════ */
     body { font-size: 15px; line-height: 1.5; -webkit-font-smoothing: antialiased; }
     input, select, textarea, button { font-family: inherit; }
+    /* Keep fields from forcing the page wider than a phone screen (zero specificity,
+       so class rules like .addr-row input { min-width } still win). */
+    :where(input, select, textarea) { min-width: 0; max-width: 100%; }
     ::selection { background: var(--accent); color: #fff; }
 
     /* Focus ring — consistent across every field (incl. inline-styled ones) */
@@ -1028,7 +1031,10 @@
     @media (max-width: 720px) {
       header { flex-wrap: wrap; padding: 12px 16px; gap: 12px; }
       .header-logo { width: 52px; height: 52px; }
-      .header-company { font-size: .98rem; }
+      .header-company { font-size: .98rem; white-space: normal; }
+      .header-brand { flex-shrink: 1; min-width: 0; }
+      .cal-grid { grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 2px; }
+      .cal-day-header { letter-spacing: 0; font-size: .68rem; }
       .header-actions { width: 100%; display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
       .header-actions > .print-btn { width: 100%; padding: 9px 8px; }
       #auth-badge { grid-column: 1 / -1; justify-content: space-between; border-right: none; margin: 0; padding: 0 0 8px; border-bottom: 1px solid rgba(255,255,255,.12); }
@@ -2355,7 +2361,7 @@
     <div style="font-size:.84rem;color:var(--muted);margin-bottom:10px">
       Enter materials you already have on hand. These are tracked for inventory reference and saved with the job.
     </div>
-    <div style="display:grid;grid-template-columns:1fr 70px 70px 90px auto;gap:6px;font-size:.72rem;color:var(--muted);margin-bottom:5px;padding-bottom:3px;border-bottom:1px solid var(--border)">
+    <div style="display:grid;grid-template-columns:minmax(0,1fr) 60px 60px 80px auto;gap:6px;font-size:.72rem;color:var(--muted);margin-bottom:5px;padding-bottom:3px;border-bottom:1px solid var(--border)">
       <span>Material</span><span>Qty</span><span>Unit</span><span>$/Unit</span><span></span>
     </div>
     <div id="onhand-rows"></div>
