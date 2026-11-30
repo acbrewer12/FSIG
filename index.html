@@ -1101,7 +1101,7 @@
     <button class="print-btn btn-ghost auth-edit-only" onclick="newJob()">New Job</button>
     <button class="print-btn btn-ghost auth-edit-only" onclick="openVoiceInput()" title="Voice-fill job details with AI">&#127897;&#65039; Voice Fill</button>
     <button class="print-btn btn-primary auth-edit-only" onclick="saveJob()" id="save-job-btn">Save Job</button>
-    <button class="print-btn btn-ghost auth-edit-only" onclick="sendInvoiceNotification()" title="Alert admin to create invoice in Invoice Simple">&#128203; Invoice Ready</button>
+    <button class="print-btn btn-ghost auth-edit-only" onclick="sendInvoiceNotification()" title="Send the job to Housecall Pro and alert the admin">&#128203; Invoice Ready</button>
     <button class="print-btn btn-ghost auth-edit-only" onclick="textCustomer()">Text Customer</button>
     <button class="print-btn btn-ghost auth-edit-only" onclick="textCrew()">Text Crew</button>
     <button class="print-btn btn-ghost" onclick="printFull()">&#128438; Print Job PDF</button>
@@ -4490,15 +4490,26 @@
   }
 
   function deleteJob(id) {
-    if (!confirm('Delete this saved job?')) return;
     const jobs = JSON.parse(localStorage.getItem('fsig-jobs') || '[]');
     const deleted = jobs.find(j => j.id === id);
+    const jn = deleted && deleted.state && deleted.state.jobNumber;
+    const hkey = jn ? hcpKey('job', jn) : null;
+    if (!confirm('Delete this saved job' + (deleted && deleted.label ? ' (' + deleted.label + ')' : '') + '?' + hcpDeleteNote(hkey))) return;
     localStorage.setItem('fsig-jobs', JSON.stringify(jobs.filter(j => j.id !== id)));
-    if (deleted && deleted.state && deleted.state.jobNumber) {
-      fbRemove('jobs/' + deleted.state.jobNumber);
-    }
+    if (jn) fbRemove('jobs/' + jn);
+    hcpQueueDelete(hkey, deleted && deleted.label);
     renderJobLog();
     renderCalendar();
+    try { renderPipeline(); } catch(e) {}
+    if (deleted) showUndoBar('Job deleted', function() {
+      const cur = JSON.parse(localStorage.getItem('fsig-jobs') || '[]').filter(j => j.id !== id);
+      cur.unshift(deleted);
+      localStorage.setItem('fsig-jobs', JSON.stringify(cur));
+      hcpCancelDelete(hkey);
+      if (jn) { deleted.updatedAt = Date.now(); fbSet('jobs/' + jn, deleted); }
+      renderJobLog(); renderCalendar();
+      try { renderPipeline(); } catch(e) {}
+    });
   }
 
   function setLogFilter(btn) {
@@ -5178,9 +5189,20 @@
   }
 
   function deleteLead(id) {
-    if (!confirm('Delete this lead?')) return;
+    var lead = getPipeline().find(function(j){ return j.id === id; });
+    var hkey = hcpKey('pipe', id);
+    if (!confirm('Delete this lead' + (lead && lead.name ? ' (' + lead.name + ')' : '') + '?' + hcpDeleteNote(hkey))) return;
     savePipeline(getPipeline().filter(function(j){ return j.id!==id; }));
+    hcpQueueDelete(hkey, lead && lead.name);
     renderPipeline();
+    if (lead) showUndoBar('Lead deleted', function() {
+      var arr = getPipeline().filter(function(j){ return j.id !== id; });
+      lead.updatedAt = Date.now();
+      arr.push(lead);
+      hcpCancelDelete(hkey);
+      savePipeline(arr);
+      renderPipeline();
+    });
   }
 
   // ── Quotes & Estimates ───────────────────────────────────────────────────────
@@ -8177,7 +8199,7 @@ ${propPts.map(p => `        ${(+p.lng).toFixed(8)},${(+p.lat).toFixed(8)},0`).jo
     </div>
     <div style="border-top:1px solid var(--border);padding-top:16px">
       <div style="font-size:.8rem;font-weight:700;color:var(--brand);margin-bottom:8px">&#128203; Invoice Notification Phone</div>
-      <div style="font-size:.73rem;color:var(--muted);margin-bottom:8px">Admin phone number that receives an SMS when crew taps "Invoice Ready". Used with Invoice Simple.</div>
+      <div style="font-size:.73rem;color:var(--muted);margin-bottom:8px">Admin phone number that receives an SMS when crew taps "Invoice Ready" and push alerts are not set up.</div>
       <input id="admin-notify-phone" type="tel" placeholder="(555) 555-5555" autocomplete="off"
         style="width:100%;padding:8px;border:1px solid var(--border);border-radius:4px;font-size:.82rem;box-sizing:border-box;margin-bottom:8px">
       <button onclick="saveAdminPhone()" class="print-btn" style="width:100%;background:#2E7D32">Save Phone Number</button>
@@ -8191,6 +8213,20 @@ ${propPts.map(p => `        ${(+p.lng).toFixed(8)},${(+p.lat).toFixed(8)},0`).jo
       <a id="admin-ntfy-open" href="#" onclick="return openNtfyApp()" class="print-btn"
         style="display:block;text-align:center;width:100%;box-sizing:border-box;background:#1565C0;color:#fff;text-decoration:none;margin-bottom:8px">Open in ntfy app</a>
       <button onclick="sendNtfyTest()" class="print-btn btn-ghost" style="width:100%">Send Test Alert</button>
+    </div>
+    <div style="border-top:1px solid var(--border);padding-top:16px">
+      <div style="font-size:.8rem;font-weight:700;color:var(--brand);margin-bottom:8px">&#128279; Housecall Pro</div>
+      <div style="font-size:.73rem;color:var(--muted);margin-bottom:8px">Two-way sync of customers and jobs. Paste the bridge address from GitHub and the passcode you chose. Saved for all devices.</div>
+      <input id="hcp-url" type="url" placeholder="https://fsig-hcp.….workers.dev" autocomplete="off"
+        style="width:100%;padding:8px;border:1px solid var(--border);border-radius:4px;font-size:.8rem;box-sizing:border-box;margin-bottom:8px">
+      <input id="hcp-pass" type="password" placeholder="Bridge passcode" autocomplete="off"
+        style="width:100%;padding:8px;border:1px solid var(--border);border-radius:4px;font-size:.82rem;box-sizing:border-box;margin-bottom:8px">
+      <button onclick="hcpSaveSettings()" class="print-btn" style="width:100%;background:#2E7D32;margin-bottom:8px">Save</button>
+      <div style="display:flex;gap:8px;margin-bottom:8px">
+        <button onclick="hcpTestConnection()" class="print-btn btn-ghost" style="flex:1">Test Connection</button>
+        <button onclick="hcpManualSync()" class="print-btn" style="flex:1;background:#1565C0">Sync Now</button>
+      </div>
+      <div id="hcp-status" style="font-size:.72rem;color:var(--muted)"></div>
     </div>
     <div style="border-top:1px solid var(--border);padding-top:16px">
       <div style="font-size:.8rem;font-weight:700;color:var(--brand);margin-bottom:8px">&#127897;&#65039; Voice Fill — Claude AI Key</div>
@@ -8341,6 +8377,9 @@ function openAdminPanel() {
   if (anp) anp.value = localStorage.getItem('fsig-admin-phone') || '';
   var ant = document.getElementById('admin-ntfy-topic');
   if (ant) ant.value = localStorage.getItem('fsig-ntfy-topic') || '';
+  var hu = document.getElementById('hcp-url');  if (hu) hu.value = hcpUrl();
+  var hp = document.getElementById('hcp-pass'); if (hp) hp.value = hcpPass();
+  hcpRenderStatus();
   // Load checklist items into admin textareas
   ['residential','chainlink','pipe','ag','stain'].forEach(function(type) {
     var ta = document.getElementById('admin-cl-' + type);
@@ -8453,11 +8492,30 @@ function sendInvoiceNotificationSms(body) {
 
 function sendInvoiceNotification() {
   var m = buildInvoiceReadyMessage();
+  if (!hcpEnabled()) { sendInvoiceAlert(m, '\n\nPlease create invoice in Invoice Simple.'); return; }
+  showLeadToast('Sending to Housecall Pro...');
+  hcpInvoiceReady().then(function(d) {
+    var inv = d && d.invoiceNumber ? ' #' + d.invoiceNumber : '';
+    var line = d && d.hcpJobId
+      ? '\n\nHousecall Pro job' + inv + (d.jobCreated ? ' created' : ' already there') + '. Review it and send the invoice from Housecall Pro.'
+      : '\n\nPlease create the invoice in Housecall Pro.';
+    sendInvoiceAlert(m, line, d && d.hcpJobId ? '✓ Job' + inv + ' is in Housecall Pro' : null);
+  }).catch(function(e) {
+    sendInvoiceAlert(m, '\n\nHousecall Pro sync failed (' + e.message + '). Please create the invoice in Housecall Pro.');
+  });
+}
+
+function sendInvoiceAlert(m, footer, okToast) {
   var topic = localStorage.getItem('fsig-ntfy-topic') || '';
-  if (!topic) { sendInvoiceNotificationSms(m.body); return; }
+  if (!topic) {
+    if (localStorage.getItem('fsig-admin-phone')) sendInvoiceNotificationSms(m.body);
+    else if (okToast) showLeadToast(okToast);
+    else alert('No alert channel or admin phone set. Admin must open Admin Settings and set up "Invoice Ready Push Alerts".');
+    return;
+  }
   var title = 'Invoice Ready' + (m.state.customerName ? ': ' + m.state.customerName : '');
-  sendNtfy(title, m.body + '\n\nPlease create invoice in Invoice Simple.', ['receipt'])
-    .then(function() { showLeadToast('✓ Admin notified: invoice ready'); })
+  sendNtfy(title, m.body + footer, ['receipt'])
+    .then(function() { showLeadToast(okToast ? okToast + ', admin notified' : '✓ Admin notified: invoice ready'); })
     .catch(function() {
       if (localStorage.getItem('fsig-admin-phone')) {
         if (confirm('Could not send the push alert. Send a text to the admin instead?')) sendInvoiceNotificationSms(m.body);
@@ -8465,6 +8523,497 @@ function sendInvoiceNotification() {
         alert('Could not send the push alert. Check the internet connection and try again.');
       }
     });
+}
+
+// ── Housecall Pro two-way sync (through the fsig-hcp Cloudflare Worker) ─────
+// The HCP API key lives only in the Worker. The app knows the Worker address
+// and a passcode. One device at a time holds a short lease and syncs:
+//   pull: HCP jobs changed since the last pull -> app jobs / pipeline
+//   push: app jobs / leads whose contact info or dates changed -> HCP
+// Rules: HCP wins for status, prices and schedule it changed; the app keeps
+// crew-only details (maps, photos, checklists). Links live in fsig/hcp/links.
+// Stages that get an HCP job automatically. Completed work only goes to HCP
+// through Invoice Ready, so old finished jobs are never re-created there.
+var HCP_JOB_STAGES = { scheduled: 1, 'in-progress': 1 };
+var _hcpLinks = {};
+var _hcpSyncTimer = null;
+var _hcpSyncing = false;
+var _hcpRemoved = [];
+var _hcpDeviceId = (function() {
+  var id = localStorage.getItem('fsig-device-id');
+  if (!id) { id = 'd' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8); localStorage.setItem('fsig-device-id', id); }
+  return id;
+})();
+try { _hcpLinks = JSON.parse(localStorage.getItem('fsig-hcp-links') || '{}') || {}; } catch(e) { _hcpLinks = {}; }
+
+function hcpUrl()  { return (localStorage.getItem('fsig-hcp-url') || '').trim().replace(/\/+$/, ''); }
+function hcpPass() { return localStorage.getItem('fsig-hcp-pass') || ''; }
+function hcpEnabled() { return !!(hcpUrl() && hcpPass()); }
+function hcpKey(kind, id) { return kind + '_' + String(id).replace(/[.#$\[\]\/]/g, '_'); }
+
+function hcpCall(path, body) {
+  return fetch(hcpUrl() + path, {
+    method: body ? 'POST' : 'GET',
+    headers: Object.assign({ 'X-App-Passcode': hcpPass() }, body ? { 'Content-Type': 'application/json' } : {}),
+    body: body ? JSON.stringify(body) : undefined
+  }).then(function(r) {
+    return r.json().catch(function() { return {}; }).then(function(d) {
+      if (!r.ok || !d.ok) throw new Error(d.error || ('Bridge error ' + r.status));
+      return d;
+    });
+  });
+}
+
+function hcpSaveLink(key, link) {
+  _hcpLinks[key] = link;
+  localStorage.setItem('fsig-hcp-links', JSON.stringify(_hcpLinks));
+  fbSet('hcp/links/' + key, link);
+}
+function hcpLinkByJob(hcpJobId) {
+  for (var k in _hcpLinks) if (_hcpLinks[k] && _hcpLinks[k].hcpJobId === hcpJobId) return k;
+  return null;
+}
+function hcpSetStatus(patch) {
+  var s = {};
+  try { s = JSON.parse(localStorage.getItem('fsig-hcp-status') || '{}') || {}; } catch(e) {}
+  for (var k in patch) s[k] = patch[k];
+  localStorage.setItem('fsig-hcp-status', JSON.stringify(s));
+  fbSet('hcp/status', s);
+  hcpRenderStatus();
+}
+function hcpGetStatus() { try { return JSON.parse(localStorage.getItem('fsig-hcp-status') || '{}') || {}; } catch(e) { return {}; } }
+
+// Split "123 Main St, Town, TX 75001" into parts
+function hcpParseAddress(s) {
+  var parts = String(s || '').split(',').map(function(p){ return p.trim(); }).filter(Boolean);
+  var out = { street: parts[0] || '', city: parts[1] || '', state: '', zip: '' };
+  var last = parts.length > 2 ? parts[parts.length - 1] : '';
+  var m = last.match(/^([A-Za-z]{2})\s*(\d{5})?/);
+  if (m) { out.state = m[1].toUpperCase(); out.zip = m[2] || ''; }
+  else if (parts.length > 2) out.state = last;
+  return out;
+}
+function hcpDayIso(d, hour) {
+  if (!d || !/^\d{4}-\d{2}-\d{2}/.test(d)) return '';
+  var t = new Date(d.slice(0, 10) + 'T' + (hour < 10 ? '0' : '') + hour + ':00:00');
+  return isNaN(t) ? '' : t.toISOString();
+}
+function hcpLocalDay(iso) {
+  if (!iso) return '';
+  var t = new Date(iso); if (isNaN(t)) return '';
+  return t.getFullYear() + '-' + ('0' + (t.getMonth() + 1)).slice(-2) + '-' + ('0' + t.getDate()).slice(-2);
+}
+
+// All app records that can sync: saved jobs and pipeline leads
+function hcpAppRecords() {
+  var recs = [];
+  var STATUS_MAP = { pending:'lead', scheduled:'scheduled', 'in-progress':'in-progress', complete:'complete' };
+  var jobs = [];
+  try { jobs = JSON.parse(localStorage.getItem('fsig-jobs') || '[]'); } catch(e) {}
+  jobs.forEach(function(j) {
+    var st = j.state || {};
+    if (!st.jobNumber || j.status === 'cancelled') return;
+    var stage = j.status === 'complete' ? 'complete' : (j.pipelineStatus || STATUS_MAP[j.status] || 'lead');
+    recs.push({ key: hcpKey('job', st.jobNumber), kind: 'job', id: st.jobNumber, stage: stage,
+      customer: { name: st.customerName || '', phone: st.customerPhone || '', email: st.customerEmail || '' },
+      address: { street: st.addr || '', city: st.city || '', state: st.state || '', zip: st.zip || '' },
+      start: j.date || st.jobStartDate || '', end: st.jobEndDate || '',
+      price: parseFloat(String(j.bidAmountPipe || '').replace(/[^0-9.]/g, '')) || 0,
+      notes: [st.crewNotes, j.pipeNotes].filter(Boolean).join('\n') });
+  });
+  getPipeline().forEach(function(p) {
+    if (!p || !p.id) return;
+    var a = (p.street || p.city) ? { street: p.street || '', city: p.city || '', state: p.state || '', zip: p.zip || '' } : hcpParseAddress(p.address);
+    if (!a.zip && p.address) a.zip = hcpParseAddress(p.address).zip;
+    recs.push({ key: hcpKey('pipe', p.id), kind: 'pipe', id: p.id, stage: p.status || p.stage || 'lead',
+      customer: { name: p.name || '', phone: p.phone || '', email: p.email || '' },
+      address: a, start: p.startDate || '', end: '',
+      price: parseFloat(String(p.bidAmount || '').replace(/[^0-9.]/g, '')) || 0,
+      notes: p.notes || '' });
+  });
+  return recs;
+}
+function hcpContactFp(r) {
+  var c = r.customer, a = r.address;
+  return [c.name, String(c.phone).replace(/\D/g, ''), c.email, a.street, a.city, a.state, a.zip].join('|').toLowerCase();
+}
+function hcpSchedFp(r) { return (r.start || '') + '|' + (r.end || ''); }
+
+// Push one record. opts: { wantJob, lineItems, notes, force }
+function hcpPushOne(r, opts) {
+  opts = opts || {};
+  var link = _hcpLinks[r.key] || {};
+  var cfp = hcpContactFp(r), sfp = hcpSchedFp(r);
+  var c = r.customer;
+  if (!c.name && !c.phone && !c.email) return Promise.resolve(null);
+  var wantJob = !!opts.wantJob || !!HCP_JOB_STAGES[r.stage];
+  var needCustomer = !link.hcpCustomerId;
+  var contactChanged = !!link.hcpCustomerId && link.contactFp !== cfp;
+  var needJob = wantJob && !link.hcpJobId && !link.jobDeleted;
+  var schedChanged = !!link.hcpJobId && link.schedFp !== sfp && !!r.start;
+  if (!opts.force && !needCustomer && !contactChanged && !needJob && !schedChanged) return Promise.resolve(null);
+  // Don't retry a failed record until its data changes
+  if (!opts.force && link.errFp && link.errFp === cfp + '#' + sfp + '#' + r.stage) return Promise.resolve(null);
+  var body = {
+    appRef: r.kind === 'job' ? r.id : (c.name || ''),
+    hcpCustomerId: link.hcpCustomerId || null,
+    hcpJobId: link.hcpJobId || null,
+    customer: c, address: r.address,
+    updateCustomer: contactChanged,
+    wantJob: wantJob,
+    pushSchedule: schedChanged,
+    schedule: r.start ? { start: hcpDayIso(r.start, 8), end: hcpDayIso(r.end || r.start, 17) } : null,
+    lineItems: opts.lineItems || (r.price > 0 ? [{ name: (r.kind === 'job' ? 'Job ' + r.id : 'Job'), description: 'From the crew app', unitPrice: r.price, quantity: 1 }] : []),
+    notes: opts.notes != null ? opts.notes : r.notes
+  };
+  return hcpCall('/push', body).then(function(d) {
+    hcpSaveLink(r.key, {
+      kind: r.kind, appId: r.id,
+      hcpCustomerId: d.hcpCustomerId || null,
+      hcpJobId: d.hcpJobId || null,
+      invoiceNumber: d.invoiceNumber || null,
+      jobDeleted: !!d.jobDeleted,
+      contactFp: cfp, schedFp: sfp,
+      hcpUpdatedAt: d.hcpUpdatedAt || link.hcpUpdatedAt || null,
+      syncedAt: Date.now()
+    });
+    return d;
+  }).catch(function(e) {
+    var l2 = Object.assign({}, link, { kind: r.kind, appId: r.id, errFp: cfp + '#' + sfp + '#' + r.stage, error: String(e.message || e), syncedAt: Date.now() });
+    hcpSaveLink(r.key, l2);
+    throw e;
+  });
+}
+
+// Apply an HCP job to the linked app record. Returns false to retry later.
+function hcpApplyToApp(key, hj) {
+  var link = _hcpLinks[key];
+  if (!link) return true;
+  var day = hcpLocalDay(hj.scheduledStart), endDay = hcpLocalDay(hj.scheduledEnd);
+  var gone = hj.deleted || hj.stage === 'cancelled';
+  if (link.kind === 'job') {
+    if (typeof currentJobNumber !== 'undefined' && currentJobNumber === link.appId) return false; // job open in the form
+    var jobs = [];
+    try { jobs = JSON.parse(localStorage.getItem('fsig-jobs') || '[]'); } catch(e) {}
+    var j = jobs.find(function(x){ return x.state && x.state.jobNumber === link.appId; });
+    if (!j) return true;
+    var st = j.state;
+    if (gone && !link.jobDeleted) {
+      // Canceled/deleted in HCP: mark the app job Cancelled (kept in the job log with its photos and maps)
+      var before = JSON.parse(JSON.stringify(j));
+      j.status = 'cancelled'; st.jobStatus = 'cancelled'; j.pipelineStatus = null; j.pipelineHidden = true;
+      _hcpRemoved.push({ label: j.label || link.appId, undo: function() {
+        var cur = []; try { cur = JSON.parse(localStorage.getItem('fsig-jobs') || '[]'); } catch(e) {}
+        var i = cur.findIndex(function(x){ return x.state && x.state.jobNumber === link.appId; });
+        before.updatedAt = Date.now();
+        if (i >= 0) cur[i] = before; else cur.unshift(before);
+        localStorage.setItem('fsig-jobs', JSON.stringify(cur));
+        fbSet('jobs/' + link.appId, before);
+        try { renderJobLog(); renderPipeline(); } catch(e) {}
+      } });
+    }
+    if (!gone) {
+      j.pipelineStatus = hj.stage;
+      if (hj.stage === 'complete') { j.status = 'complete'; st.jobStatus = 'complete'; }
+      else if (hj.stage === 'scheduled' || hj.stage === 'in-progress') { j.status = hj.stage; st.jobStatus = hj.stage; }
+      if (day) { j.date = day; st.jobStartDate = day; }
+      if (endDay) st.jobEndDate = endDay;
+      if (hj.total != null && hj.total > 0) j.bidAmountPipe = hj.total.toFixed(2);
+      if (hj.customer.name)  { st.customerName = hj.customer.name; j.label = hj.customer.name; }
+      if (hj.customer.phone) st.customerPhone = hj.customer.phone;
+      if (hj.customer.email) st.customerEmail = hj.customer.email;
+      if (hj.address.street) { st.addr = hj.address.street; st.city = hj.address.city; st.state = hj.address.state; st.zip = hj.address.zip; }
+    }
+    j.updatedAt = Date.now();
+    localStorage.setItem('fsig-jobs', JSON.stringify(jobs));
+    fbSet('jobs/' + link.appId, j);
+    var rec = hcpAppRecords().find(function(r){ return r.key === key; });
+    hcpSaveLink(key, Object.assign({}, link, { hcpUpdatedAt: hj.updatedAt, invoiceNumber: hj.invoiceNumber, jobDeleted: gone,
+      contactFp: rec ? hcpContactFp(rec) : link.contactFp, schedFp: rec ? hcpSchedFp(rec) : link.schedFp, errFp: null, error: null }));
+    return true;
+  }
+  var arr = getPipeline();
+  var p = arr.find(function(x){ return hcpKey('pipe', x.id) === key; });
+  if (!p) return true;
+  if (gone) {
+    if (!link.jobDeleted) {
+      // Canceled/deleted in HCP: remove the pipeline card (Undo brings it back)
+      var removed = p;
+      arr = arr.filter(function(x){ return x !== p; });
+      _hcpRemoved.push({ label: p.name || 'Lead', undo: function() {
+        var cur = getPipeline().filter(function(x){ return x.id !== removed.id; });
+        removed.updatedAt = Date.now();
+        cur.push(removed); savePipeline(cur);
+        try { renderPipeline(); } catch(e) {}
+      } });
+    }
+  } else {
+    p.status = hj.stage;
+    if (day) p.startDate = day;
+    if (hj.total != null && hj.total > 0) p.bidAmount = hj.total.toFixed(2);
+    if (hj.customer.name)  p.name  = hj.customer.name;
+    if (hj.customer.phone) p.phone = hj.customer.phone;
+    if (hj.customer.email) p.email = hj.customer.email;
+    if (hj.address.street) {
+      p.street = hj.address.street; p.city = hj.address.city; p.state = hj.address.state; p.zip = hj.address.zip;
+      p.address = [hj.address.street, hj.address.city, [hj.address.state, hj.address.zip].filter(Boolean).join(' ')].filter(Boolean).join(', ');
+    }
+    p.hcpInvoiceNumber = hj.invoiceNumber || p.hcpInvoiceNumber || '';
+    p.updatedAt = Date.now();
+  }
+  savePipeline(arr);
+  var rec2 = gone ? null : hcpAppRecords().find(function(r){ return r.key === key; });
+  hcpSaveLink(key, Object.assign({}, link, { hcpUpdatedAt: hj.updatedAt, invoiceNumber: hj.invoiceNumber, jobDeleted: gone,
+    contactFp: rec2 ? hcpContactFp(rec2) : link.contactFp, schedFp: rec2 ? hcpSchedFp(rec2) : link.schedFp, errFp: null, error: null }));
+  return true;
+}
+
+// New HCP job that the app has never seen -> pipeline card
+function hcpImportJob(hj) {
+  var id = 'hcp-' + hj.id;
+  var key = hcpKey('pipe', id);
+  var a = hj.address;
+  var entry = {
+    id: id, type: 'both', status: hj.stage, createdAt: Date.now(), updatedAt: Date.now(),
+    name: hj.customer.name || 'Housecall Pro job', phone: hj.customer.phone, email: hj.customer.email,
+    street: a.street, city: a.city, state: a.state, zip: a.zip,
+    address: [a.street, a.city, [a.state, a.zip].filter(Boolean).join(' ')].filter(Boolean).join(', '),
+    bidAmount: hj.total ? hj.total.toFixed(2) : '', startDate: hcpLocalDay(hj.scheduledStart),
+    notes: 'From Housecall Pro' + (hj.invoiceNumber ? ', invoice #' + hj.invoiceNumber : '') + (hj.description ? '\n' + hj.description : ''),
+    hcpInvoiceNumber: hj.invoiceNumber || '', source: 'Housecall Pro'
+  };
+  var arr = getPipeline().filter(function(x){ return x.id !== id; });
+  arr.push(entry);
+  savePipeline(arr);
+  var rec = hcpAppRecords().find(function(r){ return r.key === key; });
+  hcpSaveLink(key, { kind: 'pipe', appId: id, hcpCustomerId: hj.customer.id, hcpJobId: hj.id, invoiceNumber: hj.invoiceNumber || null,
+    jobDeleted: false, contactFp: rec ? hcpContactFp(rec) : '', schedFp: rec ? hcpSchedFp(rec) : '', hcpUpdatedAt: hj.updatedAt, syncedAt: Date.now() });
+}
+
+function hcpPull() {
+  var st = hcpGetStatus();
+  var first = !st.lastPull;
+  _hcpRemoved = [];
+  return hcpCall('/pull?since=' + encodeURIComponent(st.lastPull || '')).then(function(d) {
+    var imported = 0, updated = 0, retry = false;
+    (d.jobs || []).slice().reverse().forEach(function(hj) {
+      var key = hcpLinkByJob(hj.id);
+      if (key) {
+        var link = _hcpLinks[key];
+        if (link.hcpUpdatedAt && hj.updatedAt && Date.parse(hj.updatedAt) <= Date.parse(link.hcpUpdatedAt)) return; // our own change
+        if (hcpApplyToApp(key, hj)) updated++; else retry = true;
+      } else if (!hj.fromApp && !hj.deleted && hj.stage !== 'cancelled' && !(first && hj.stage === 'complete')) {
+        hcpImportJob(hj); imported++;
+      }
+    });
+    // Re-read overlapping window next time; keep the old mark if something must retry
+    if (!retry) {
+      var next = new Date(Date.parse(d.now) - 120000).toISOString();
+      hcpSetStatus({ lastPull: next });
+    }
+    var rm = _hcpRemoved.slice();
+    if (rm.length) {
+      showUndoBar(rm.length === 1 ? rm[0].label + ' was canceled in Housecall Pro and removed' : rm.length + ' jobs were canceled in Housecall Pro and removed',
+        function() { rm.forEach(function(x){ x.undo(); }); }, 30000);
+    }
+    return { imported: imported, updated: updated, removed: rm.length };
+  });
+}
+
+function hcpPushAll() {
+  var recs = hcpAppRecords();
+  var chain = Promise.resolve(), pushed = 0, failed = 0;
+  recs.forEach(function(r) {
+    chain = chain.then(function() {
+      return hcpPushOne(r).then(function(d){ if (d) pushed++; }).catch(function(){ failed++; });
+    });
+  });
+  return chain.then(function(){ return { pushed: pushed, failed: failed }; });
+}
+
+// One device at a time: a 3-minute lease in Firebase
+function hcpTakeLease() {
+  if (!_fbDb) return Promise.resolve(true);
+  var now = Date.now();
+  return _fbDb.ref('fsig/hcp/lease').transaction(function(cur) {
+    if (cur && cur.until > now && cur.by !== _hcpDeviceId) return; // abort
+    return { by: _hcpDeviceId, until: now + 180000 };
+  }).then(function(res){ return !!res.committed; }).catch(function(){ return false; });
+}
+
+function hcpSyncNow(manual) {
+  if (!hcpEnabled() || _hcpSyncing) return Promise.resolve(null);
+  _hcpSyncing = true;
+  return hcpTakeLease().then(function(ok) {
+    if (!ok && !manual) return null;
+    return hcpProcessDeletes().then(function(nDel) {
+     return hcpPull().then(function(p) {
+      return hcpPushAll().then(function(s) {
+        var msg = 'Synced: ' + p.imported + ' new from HCP, ' + p.updated + ' updated, ' + s.pushed + ' sent' + (s.failed ? ', ' + s.failed + ' failed' : '') + (nDel ? ', ' + nDel + ' deleted' : '') + (p.removed ? ', ' + p.removed + ' removed (canceled in HCP)' : '');
+        hcpSetStatus({ lastSync: Date.now(), lastResult: msg, lastError: '' });
+        if (p.imported || p.updated) { try { renderPipeline(); renderJobLog(); renderCalendar(); } catch(e) {} }
+        return msg;
+      });
+     });
+    });
+  }).catch(function(e) {
+    hcpSetStatus({ lastSync: Date.now(), lastError: String(e.message || e) });
+    if (manual) throw e;
+    return null;
+  }).then(function(r) { _hcpSyncing = false; return r; }, function(e) { _hcpSyncing = false; throw e; });
+}
+
+function hcpScheduleSync(ms) {
+  if (!hcpEnabled()) return;
+  clearTimeout(_hcpSyncTimer);
+  _hcpSyncTimer = setTimeout(function(){ hcpSyncNow(false); }, ms || 4000);
+}
+setInterval(function() { if (document.visibilityState !== 'hidden') hcpScheduleSync(100); }, 180000);
+setTimeout(function(){ hcpScheduleSync(100); }, 8000);
+
+// Invoice Ready: make sure the open job exists in HCP with its line items
+function hcpInvoiceReady() {
+  var s = getJobState();
+  var num = function(id) { return parseFloat((document.getElementById(id)?.textContent || '0').replace(/[^0-9.]/g, '')) || 0; };
+  var items = [];
+  var sc = num('s-charged'), bc = num('b-charged'), dc = num('dk-total-charged'), total = num('total-charged');
+  if (sc > 0) items.push({ name: 'Fence stain', description: (document.getElementById('s-stain-linft')?.textContent || '') + ' lin ft', unitPrice: sc, quantity: 1 });
+  if (bc > 0) items.push({ name: 'Bleach / brightener', description: '', unitPrice: bc, quantity: 1 });
+  if (dc > 0) items.push({ name: 'Deck stain', description: '', unitPrice: dc, quantity: 1 });
+  var sum = sc + bc + dc;
+  if (total > 0 && Math.abs(total - sum) > 0.01) items = [{ name: 'Job ' + (s.jobNumber || ''), description: '', unitPrice: total, quantity: 1 }];
+  var rec = { key: hcpKey('job', s.jobNumber || ('tmp' + Date.now())), kind: 'job', id: s.jobNumber, stage: 'complete',
+    customer: { name: s.customerName || '', phone: s.customerPhone || '', email: s.customerEmail || '' },
+    address: { street: s.addr || '', city: s.city || '', state: s.state || '', zip: s.zip || '' },
+    start: s.jobStartDate || '', end: s.jobEndDate || '', price: total, notes: '' };
+  var notes = ['Crew app job ' + (s.jobNumber || ''), s.crewNotes, s.changeOrder ? 'Change order: ' + s.changeOrder : ''].filter(Boolean).join('\n');
+  return hcpPushOne(rec, { wantJob: true, lineItems: items, notes: notes, force: true });
+}
+
+
+// ── Deletes: confirm text, Undo bar, and syncing deletes with Housecall Pro ──
+// HCP's API can't delete or cancel jobs or customers. When a linked job is
+// deleted in the app, the Worker takes it off the HCP schedule and adds a note,
+// and the admin gets an alert to cancel it in HCP. The HCP step waits until
+// the Undo window closes, so an undone delete never touches HCP.
+var HCP_UNDO_MS = 15000;
+function hcpDeleteNote(key) {
+  var l = key && _hcpLinks[key];
+  if (!hcpEnabled() || !l || !l.hcpJobId || l.jobDeleted) return '';
+  return '\n\nThis job is also in Housecall Pro' + (l.invoiceNumber ? ' (#' + l.invoiceNumber + ')' : '')
+    + '. It will be taken off the HCP schedule and the admin will be asked to cancel it there.'
+    + ' The customer stays in Housecall Pro.\n\nYou can tap Undo for 15 seconds.';
+}
+function hcpPending() { try { return JSON.parse(localStorage.getItem('fsig-hcp-pending-deletes') || '{}') || {}; } catch(e) { return {}; } }
+function hcpSavePending(p) {
+  localStorage.setItem('fsig-hcp-pending-deletes', JSON.stringify(p));
+  fbSet('hcp/pendingDeletes', p);
+}
+function hcpQueueDelete(key, label) {
+  var l = key && _hcpLinks[key];
+  if (!l) return;
+  if (!l.hcpJobId || l.jobDeleted) { hcpSaveLink(key, Object.assign({}, l, { removedInApp: true })); return; }
+  var p = hcpPending();
+  p[key] = { key: key, hcpJobId: l.hcpJobId, label: label || '', at: Date.now() + HCP_UNDO_MS + 2000 };
+  hcpSavePending(p);
+  hcpScheduleSync(HCP_UNDO_MS + 3000);
+}
+function hcpCancelDelete(key) {
+  if (!key) return;
+  var p = hcpPending();
+  if (p[key]) { delete p[key]; hcpSavePending(p); }
+  var l = _hcpLinks[key];
+  if (l && l.removedInApp) { var l2 = Object.assign({}, l); delete l2.removedInApp; hcpSaveLink(key, l2); }
+}
+function hcpProcessDeletes() {
+  var p = hcpPending(), now = Date.now();
+  var due = Object.keys(p).filter(function(k){ return p[k] && p[k].at <= now; });
+  var chain = Promise.resolve(), done = 0;
+  due.forEach(function(k) {
+    chain = chain.then(function() {
+      var d = p[k];
+      return hcpCall('/delete', { hcpJobId: d.hcpJobId, label: d.label }).then(function(r) {
+        var l = _hcpLinks[k] || {};
+        hcpSaveLink(k, Object.assign({}, l, { jobDeleted: true, removedInApp: true, syncedAt: Date.now() }));
+        var cur = hcpPending(); delete cur[k]; hcpSavePending(cur);
+        done++;
+        if (!r.alreadyGone && localStorage.getItem('fsig-ntfy-topic')) {
+          sendNtfy('Cancel in Housecall Pro' + (d.label ? ': ' + d.label : ''),
+            'This job was deleted in the crew app.' + (r.invoiceNumber ? ' HCP job #' + r.invoiceNumber + '.' : '')
+            + ' It was taken off the HCP schedule. Please cancel it in Housecall Pro.', ['wastebasket']).catch(function(){});
+        }
+      }).catch(function(){ /* try again next sync */ });
+    });
+  });
+  return chain.then(function(){ return done; });
+}
+
+// Undo bar at the bottom of the screen
+var _undoTimer = null, _undoFn = null;
+function showUndoBar(text, onUndo, ms) {
+  var bar = document.getElementById('undo-bar');
+  if (!bar) {
+    bar = document.createElement('div');
+    bar.id = 'undo-bar';
+    bar.setAttribute('role', 'status');
+    bar.style.cssText = 'position:fixed;left:50%;bottom:calc(16px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);z-index:10050;'
+      + 'display:flex;align-items:center;gap:14px;max-width:calc(100vw - 32px);box-sizing:border-box;padding:12px 14px 12px 18px;'
+      + 'background:var(--espresso,#2C241D);color:#fff;border-radius:10px;box-shadow:0 6px 24px rgba(0,0,0,.3);font-size:.9rem';
+    bar.innerHTML = '<span id="undo-bar-text" style="flex:1"></span>'
+      + '<button id="undo-bar-btn" style="background:#fff;color:var(--accent,#8E2C23);border:0;border-radius:6px;padding:8px 16px;font-weight:700;font-size:.9rem;cursor:pointer">Undo</button>'
+      + '<button aria-label="Dismiss" id="undo-bar-x" style="background:transparent;color:#fff;border:0;font-size:1.2rem;cursor:pointer;padding:4px 6px">&times;</button>';
+    document.body.appendChild(bar);
+    document.getElementById('undo-bar-btn').onclick = function() {
+      var fn = _undoFn; hideUndoBar();
+      if (fn) { try { fn(); } catch(e) { console.warn(e); } showLeadToast('&#8635; Restored'); }
+    };
+    document.getElementById('undo-bar-x').onclick = hideUndoBar;
+  }
+  document.getElementById('undo-bar-text').textContent = text;
+  _undoFn = onUndo;
+  bar.style.display = 'flex';
+  clearTimeout(_undoTimer);
+  _undoTimer = setTimeout(hideUndoBar, ms || HCP_UNDO_MS);
+}
+function hideUndoBar() {
+  clearTimeout(_undoTimer); _undoFn = null;
+  var bar = document.getElementById('undo-bar');
+  if (bar) bar.style.display = 'none';
+}
+
+// ── Admin settings ──
+function hcpSaveSettings() {
+  var u = (document.getElementById('hcp-url')?.value || '').trim();
+  var p = (document.getElementById('hcp-pass')?.value || '').trim();
+  if (u && !/^https:\/\//.test(u)) { alert('The bridge address should start with https://'); return; }
+  localStorage.setItem('fsig-hcp-url', u);
+  localStorage.setItem('fsig-hcp-pass', p);
+  fbSet('settings/hcpBridgeUrl', u);
+  fbSet('settings/hcpPasscode', p);
+  alert('Housecall Pro settings saved.');
+  hcpRenderStatus();
+}
+function hcpTestConnection() {
+  if (!hcpEnabled()) { alert('Enter the bridge address and passcode, then tap Save.'); return; }
+  hcpCall('/check').then(function(){ alert('Connected to Housecall Pro.'); })
+    .catch(function(e){ alert('Could not connect: ' + e.message); });
+}
+function hcpManualSync() {
+  if (!hcpEnabled()) { alert('Enter the bridge address and passcode, then tap Save.'); return; }
+  var el = document.getElementById('hcp-status'); if (el) el.textContent = 'Syncing...';
+  hcpSyncNow(true).then(function(msg){ alert(msg || 'Another device is syncing right now. Try again in a few minutes.'); })
+    .catch(function(e){ alert('Sync failed: ' + e.message); });
+}
+function hcpRenderStatus() {
+  var el = document.getElementById('hcp-status');
+  if (!el) return;
+  if (!hcpEnabled()) { el.textContent = 'Not connected.'; return; }
+  var s = hcpGetStatus();
+  var linked = Object.keys(_hcpLinks).filter(function(k){ return _hcpLinks[k] && _hcpLinks[k].hcpJobId; }).length;
+  var errs = Object.keys(_hcpLinks).filter(function(k){ return _hcpLinks[k] && _hcpLinks[k].error; }).length;
+  el.textContent = (s.lastSync ? 'Last sync ' + new Date(s.lastSync).toLocaleString() + '. ' : 'Not synced yet. ')
+    + (s.lastError ? 'Error: ' + s.lastError + '. ' : (s.lastResult ? s.lastResult + '. ' : ''))
+    + linked + ' jobs linked' + (errs ? ', ' + errs + ' need attention (missing address or phone)' : '') + '.';
 }
 
 function closeAdminPanel() { document.getElementById('admin-pin-modal').style.display = 'none'; }
@@ -8566,10 +9115,13 @@ function gsheetsCreateLead(row) {
     source: source,
     stage: 'lead',
     created: new Date().toISOString(),
-    fromSheet: true
+    fromSheet: true,
+    status: 'lead',
+    updatedAt: Date.now()
   };
   leads.push(lead);
-  localStorage.setItem('fsig-pipeline', JSON.stringify(leads));
+  // savePipeline also uploads to Firebase, so website leads reach every device
+  if (typeof savePipeline === 'function') savePipeline(leads); else localStorage.setItem('fsig-pipeline', JSON.stringify(leads));
   if (typeof renderPipeline === 'function') renderPipeline();
 
   // Show toast notification
@@ -8650,6 +9202,8 @@ try {
 } catch(e) { console.warn('Firebase init failed:', e); }
 
 function fbSet(path, value) {
+  // Local job/lead edits trigger a Housecall Pro sync shortly after
+  if (typeof hcpScheduleSync === 'function' && !_hcpSyncing && (path.indexOf('jobs/') === 0 || path === 'pipeline')) hcpScheduleSync(4000);
   if (!_fbDb) return;
   _fbDb.ref('fsig/' + path).set(value).catch(function(e) {
     console.warn('Firebase write error:', e);
@@ -8719,6 +9273,11 @@ function startFirebaseSync() {
     local.forEach(function(j) { var jn = j.state && j.state.jobNumber; if (jn) byJN[jn] = j; });
     var changed = false;
     var openJobUpdated = false;
+    // A job missing from Firebase was deleted on another device. Drop it here
+    // too, unless it was saved on this device in the last minute (not uploaded yet).
+    Object.keys(byJN).forEach(function(jn) {
+      if (!fbJobs[jn] && (byJN[jn].updatedAt || 0) < Date.now() - 60000 && jn !== currentJobNumber) { delete byJN[jn]; changed = true; }
+    });
     Object.keys(fbJobs).forEach(function(jn) {
       var fbJ = fbJobs[jn];
       var localJ = byJN[jn];
@@ -8767,12 +9326,23 @@ function startFirebaseSync() {
     var local = [];
     try { local = JSON.parse(localStorage.getItem('fsig-pipeline') || '[]'); } catch(e) {}
     var byId = {};
-    local.forEach(function(j) { if (j.id) byId[j.id] = j; });
+    var remoteIds = {};
+    arr.forEach(function(j) { if (j && j.id) remoteIds[j.id] = 1; });
+    // Leads missing from Firebase were deleted on another device; keep only
+    // ones changed here in the last minute (not uploaded yet).
+    var keptLocalOnly = false;
+    local.forEach(function(j) {
+      if (!j.id) return;
+      var recent = (j.updatedAt || j.createdAt || 0) > Date.now() - 60000;
+      if (remoteIds[j.id] || recent) byId[j.id] = j;
+      else if (j.fromSheet) { byId[j.id] = j; keptLocalOnly = true; } // website lead never uploaded
+    });
     arr.forEach(function(j) {
       if (!j || !j.id) return;
       if (!byId[j.id] || (j.updatedAt || 0) >= (byId[j.id].updatedAt || 0)) byId[j.id] = j;
     });
     localStorage.setItem('fsig-pipeline', JSON.stringify(Object.values(byId)));
+    if (keptLocalOnly) savePipeline(Object.values(byId));
     try { renderPipeline(); } catch(e) {}
     try { updateBossDashboard(); } catch(e) {}
   }, _fbPermErr);
@@ -8794,11 +9364,27 @@ function startFirebaseSync() {
     if (s.gmapsKey)   localStorage.setItem('fsig-gmaps-key',  s.gmapsKey);
     if (s.claudeKey)  localStorage.setItem('fsig-claude-key', s.claudeKey);
     if (s.appMode)    localStorage.setItem('fsig-app-mode',   s.appMode);
+    if (s.hcpBridgeUrl !== undefined) localStorage.setItem('fsig-hcp-url',  s.hcpBridgeUrl || '');
+    if (s.hcpPasscode  !== undefined) localStorage.setItem('fsig-hcp-pass', s.hcpPasscode || '');
     if (s.googleAuth) {
       localStorage.setItem('fsig-google-auth', s.googleAuth);
       // Apply immediately — initializes the Google Sign-In button on new devices
       try { initGoogleSignIn(); } catch(e) {}
     }
+  }, _fbPermErr);
+
+  _fbDb.ref('fsig/hcp/links').on('value', function(snap) {
+    var v = snap.val();
+    if (!v || typeof v !== 'object') return;
+    _hcpLinks = v;
+    localStorage.setItem('fsig-hcp-links', JSON.stringify(v));
+  }, _fbPermErr);
+  _fbDb.ref('fsig/hcp/pendingDeletes').on('value', function(snap) {
+    localStorage.setItem('fsig-hcp-pending-deletes', JSON.stringify(snap.val() || {}));
+  }, _fbPermErr);
+  _fbDb.ref('fsig/hcp/status').on('value', function(snap) {
+    var v = snap.val();
+    if (v && typeof v === 'object') { localStorage.setItem('fsig-hcp-status', JSON.stringify(v)); try { hcpRenderStatus(); } catch(e) {} }
   }, _fbPermErr);
 
   _fbDb.ref('fsig/quotes').on('value', function(snap) {
