@@ -1,0 +1,80 @@
+# App Store Connect steps for the iOS build. CI calls these lanes; they read the
+# API key from environment variables (GitHub secrets), never from files in the repo.
+
+BUNDLE_ID = "com.hollidaywelding.fsig"
+TESTER_GROUP = ENV.fetch("TESTFLIGHT_GROUP", "Staff")
+
+default_platform(:ios)
+
+platform :ios do
+  def connect_api
+    key = app_store_connect_api_key(
+      key_id: ENV.fetch("ASC_KEY_ID"),
+      issuer_id: ENV.fetch("ASC_ISSUER_ID"),
+      key_content: ENV.fetch("ASC_KEY_P8"),
+      in_house: false
+    )
+    Spaceship::ConnectAPI.token = Spaceship::ConnectAPI::Token.from(hash: key)
+    key
+  end
+
+  def summary(line)
+    UI.message(line)
+    path = ENV["GITHUB_STEP_SUMMARY"]
+    File.open(path, "a") { |f| f.puts(line) } if path
+  end
+
+  desc "Register the bundle ID and check the App Store Connect app record exists"
+  lane :register_app do
+    connect_api
+    if Spaceship::ConnectAPI::BundleId.find(BUNDLE_ID)
+      UI.success("Bundle ID #{BUNDLE_ID} is registered.")
+    else
+      Spaceship::ConnectAPI::BundleId.create(
+        name: "Holliday Welding Staff",
+        platform: Spaceship::ConnectAPI::BundleIdPlatform::IOS,
+        identifier: BUNDLE_ID
+      )
+      summary("Registered bundle ID `#{BUNDLE_ID}` with Apple.")
+    end
+
+    if Spaceship::ConnectAPI::App.find(BUNDLE_ID)
+      UI.success("App Store Connect app record found.")
+      sh("echo 'app_exists=true' >> \"$GITHUB_OUTPUT\"") if ENV["GITHUB_OUTPUT"]
+    else
+      summary("### App not created in App Store Connect yet")
+      summary("Open App Store Connect > Apps > + > New App, pick bundle ID `#{BUNDLE_ID}`, then run this workflow again.")
+      sh("echo 'app_exists=false' >> \"$GITHUB_OUTPUT\"") if ENV["GITHUB_OUTPUT"]
+    end
+  end
+
+  desc "Upload the IPA to TestFlight and, if the tester group exists, send it to the group"
+  lane :beta do
+    connect_api
+    app = Spaceship::ConnectAPI::App.find(BUNDLE_ID)
+    UI.user_error!("App record for #{BUNDLE_ID} not found in App Store Connect") unless app
+    group = app.get_beta_groups(filter: { name: TESTER_GROUP }).first
+
+    options = {
+      ipa: ENV.fetch("IPA_PATH"),
+      changelog: ENV.fetch("WHAT_TO_TEST", "Latest version of the Holliday Welding staff app."),
+      uses_non_exempt_encryption: false
+    }
+
+    if group && !group.is_internal_group
+      upload_to_testflight(**options,
+        distribute_external: true,
+        groups: [TESTER_GROUP],
+        notify_external_testers: true,
+        submit_beta_review: true,
+        wait_processing_timeout_duration: 3600)
+      summary("Uploaded to TestFlight and sent to the **#{TESTER_GROUP}** tester group.")
+    elsif group
+      upload_to_testflight(**options, skip_waiting_for_build_processing: true)
+      summary("Uploaded to TestFlight. **#{TESTER_GROUP}** is an internal group, so turn on automatic distribution for it in App Store Connect if new builds don't show up for testers.")
+    else
+      upload_to_testflight(**options, skip_waiting_for_build_processing: true)
+      summary("Uploaded to TestFlight. No tester group named **#{TESTER_GROUP}** yet, so add the build to a group in App Store Connect > TestFlight.")
+    end
+  end
+end
