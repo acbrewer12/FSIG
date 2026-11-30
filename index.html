@@ -10,6 +10,11 @@
   <!-- PWA -->
   <link rel="manifest" href="manifest.json" />
   <meta name="theme-color" content="#2C241D" />
+  <script>
+    // Inside the iPhone app: hide Android-only bits (the app's native code sets FSIG_IOS_APP).
+    if (window.FSIG_IOS_APP || /FSIGiOS/.test(navigator.userAgent)) document.documentElement.classList.add('ios-app');
+  </script>
+  <style>.ios-app #android-apk-section { display: none !important; }</style>
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
@@ -8161,7 +8166,7 @@ ${propPts.map(p => `        ${(+p.lng).toFixed(8)},${(+p.lat).toFixed(8)},0`).jo
     <div style="display:flex;justify-content:flex-end;margin-bottom:16px">
       <button onclick="closeAdminPanel()" class="print-btn" style="background:#5f6368">Close</button>
     </div>
-    <div style="border-top:1px solid var(--border);padding-top:16px">
+    <div id="android-apk-section" style="border-top:1px solid var(--border);padding-top:16px">
       <div style="font-size:.8rem;font-weight:700;color:var(--brand);margin-bottom:8px">&#128241; Android App Download</div>
       <div style="font-size:.73rem;color:var(--muted);margin-bottom:10px">Share this link with your team. Tap to download and install directly on any Android phone.</div>
       <a href="https://github.com/acbrewer12/FSIG/releases/download/latest-apk/app-debug.apk"
@@ -8509,6 +8514,7 @@ function saveGsheetsConfig() {
 function startGsheetsPolling() { startFirebaseSync(); } // Redirected to Firebase
 
 function checkApkUpdate() {
+  if (/iPhone|iPad|iPod|FSIGiOS/.test(navigator.userAgent)) return; // Android-only update check
   var lastCheck = parseInt(localStorage.getItem('fsig-apk-check-time') || '0');
   if (Date.now() - lastCheck < 6 * 60 * 60 * 1000) return; // at most once every 6 hours
   localStorage.setItem('fsig-apk-check-time', String(Date.now()));

@@ -1,0 +1,49 @@
+# XcodeGen spec for the iOS app. CI runs `xcodegen generate` to make FSIG.xcodeproj,
+# so the Xcode project itself is never committed.
+name: FSIG
+options:
+  bundleIdPrefix: com.hollidaywelding
+  deploymentTarget:
+    iOS: "16.0"
+  createIntermediateGroups: true
+settings:
+  base:
+    MARKETING_VERSION: "1.0"
+    CURRENT_PROJECT_VERSION: "1"
+    SWIFT_VERSION: "5.0"
+    TARGETED_DEVICE_FAMILY: "1"
+    CODE_SIGN_STYLE: Automatic
+    ENABLE_USER_SCRIPT_SANDBOXING: YES
+targets:
+  FSIG:
+    type: application
+    platform: iOS
+    sources:
+      - path: FSIG
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.hollidaywelding.fsig
+        PRODUCT_NAME: FSIG
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        GENERATE_INFOPLIST_FILE: NO
+        INFOPLIST_FILE: FSIG/Info.plist
+    info:
+      path: FSIG/Info.plist
+      properties:
+        CFBundleDisplayName: HW Staff
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        LSRequiresIPhoneOS: true
+        ITSAppUsesNonExemptEncryption: false
+        UIRequiredDeviceCapabilities: [arm64]
+        UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
+        UIStatusBarStyle: UIStatusBarStyleLightContent
+        UIViewControllerBasedStatusBarAppearance: true
+        UILaunchScreen:
+          UIColorName: LaunchBackground
+        LSApplicationQueriesSchemes: [ntfy, comgooglemaps]
+        NSCameraUsageDescription: Take photos of jobsites and fences to attach to jobs.
+        NSPhotoLibraryUsageDescription: Attach existing photos of jobsites and fences to jobs.
+        NSPhotoLibraryAddUsageDescription: Save job photos and files to your photo library.
+        NSMicrophoneUsageDescription: Dictate job notes with your voice.
+        NSSpeechRecognitionUsageDescription: Turn your spoken job notes into text.
