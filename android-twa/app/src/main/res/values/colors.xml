@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="colorPrimary">#1B2937</color>
-    <color name="colorPrimaryDark">#1B2937</color>
-    <color name="colorAccent">#C8530A</color>
+    <color name="colorPrimary">#2C241D</color>
+    <color name="colorPrimaryDark">#2C241D</color>
+    <color name="colorAccent">#8E2C23</color>
 </resources>

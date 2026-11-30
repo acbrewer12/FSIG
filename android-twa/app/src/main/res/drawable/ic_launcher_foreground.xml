@@ -5,12 +5,12 @@
     android:viewportWidth="512"
     android:viewportHeight="512">
     <!-- Posts -->
-    <path android:fillColor="#C8530A" android:pathData="M80,140 h36 v232 h-36 z"/>
-    <path android:fillColor="#C8530A" android:pathData="M238,140 h36 v232 h-36 z"/>
-    <path android:fillColor="#C8530A" android:pathData="M396,140 h36 v232 h-36 z"/>
+    <path android:fillColor="#8E2C23" android:pathData="M80,140 h36 v232 h-36 z"/>
+    <path android:fillColor="#8E2C23" android:pathData="M238,140 h36 v232 h-36 z"/>
+    <path android:fillColor="#8E2C23" android:pathData="M396,140 h36 v232 h-36 z"/>
     <!-- Rails -->
-    <path android:fillColor="#E8820C" android:pathData="M80,178 h352 v28 h-352 z"/>
-    <path android:fillColor="#E8820C" android:pathData="M80,306 h352 v28 h-352 z"/>
+    <path android:fillColor="#B5651D" android:pathData="M80,178 h352 v28 h-352 z"/>
+    <path android:fillColor="#B5651D" android:pathData="M80,306 h352 v28 h-352 z"/>
     <!-- Pickets -->
     <path android:fillColor="#FFFFFF" android:pathData="M130,158 h22 v196 h-22 z"/>
     <path android:fillColor="#FFFFFF" android:pathData="M170,158 h22 v196 h-22 z"/>
