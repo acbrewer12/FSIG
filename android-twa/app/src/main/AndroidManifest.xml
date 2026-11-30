@@ -15,7 +15,7 @@
 
             <meta-data
                 android:name="android.support.customtabs.trusted.DEFAULT_URL"
-                android:value="https://acbrewer12.github.io/FSIG/" />
+                android:value="https://hwfs.dpdns.org/" />
 
             <meta-data
                 android:name="android.support.customtabs.trusted.STATUS_BAR_COLOR"
@@ -52,8 +52,7 @@
                 <category android:name="android.intent.category.BROWSABLE" />
                 <data
                     android:scheme="https"
-                    android:host="acbrewer12.github.io"
-                    android:pathPrefix="/FSIG" />
+                    android:host="hwfs.dpdns.org" />
             </intent-filter>
         </activity>
 
