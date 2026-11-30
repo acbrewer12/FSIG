@@ -22,7 +22,7 @@ targets:
       - path: FSIG
     settings:
       base:
-        PRODUCT_BUNDLE_IDENTIFIER: com.hollidaywelding.fsig
+        PRODUCT_BUNDLE_IDENTIFIER: com.hollidaywelding.hwfs
         PRODUCT_NAME: FSIG
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
         GENERATE_INFOPLIST_FILE: NO
