@@ -16,7 +16,29 @@ android {
         versionName "1.1"
     }
 
+    // Stable signing key from CI secrets. Without it every CI run generated a new random
+    // debug key, so phones couldn't install builds as updates and Android could never
+    // verify the app against https://hwfs.dpdns.org/.well-known/assetlinks.json
+    // (which shows the browser URL bar at the top of the app).
+    def fsigKeystore = System.getenv('FSIG_KEYSTORE_FILE')
+    signingConfigs {
+        if (fsigKeystore) {
+            fsig {
+                storeFile file(fsigKeystore)
+                storeType 'pkcs12'
+                storePassword System.getenv('FSIG_KEYSTORE_PASSWORD')
+                keyAlias 'fsig'
+                keyPassword System.getenv('FSIG_KEYSTORE_PASSWORD')
+            }
+        }
+    }
+
     buildTypes {
+        debug {
+            if (fsigKeystore) {
+                signingConfig signingConfigs.fsig
+            }
+        }
         release {
             minifyEnabled false
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
