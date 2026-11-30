@@ -76,10 +76,24 @@ assert.equal(nj.customer.phone, '5550102000');
 r = await call('/pull?since=' + encodeURIComponent(r.data.now));
 assert.equal(r.data.jobs.length, 0);
 
+// Delete from the app -> unscheduled + note (API can't cancel)
+r = await call('/delete', { hcpJobId: jobId, label: 'Pat Example' });
+assert.equal(r.status, 200, JSON.stringify(r.data));
+assert.equal(r.data.unscheduled, true);
+assert.equal(db.jobs[0].work_status, 'needs scheduling');
+assert.match(db.jobs[0].notes[0].content, /Deleted in the crew app.*Pat Example.*cancel/);
+r = await call('/delete', { hcpJobId: jobId });           // second time: already unscheduled, still ok
+assert.equal(r.status, 200); assert.equal(r.data.unscheduled, false);
+assert.equal((await call('/delete', {})).status, 400);
+
 // Deleted job in HCP -> reported, not re-created
 db.jobs[0].deleted_at = now();
 r = await call('/push', { ...lead, hcpCustomerId: cusId, hcpJobId: jobId, wantJob: true });
 assert.equal(r.data.jobDeleted, true); assert.equal(db.jobs.length, 1);
+assert.equal((await call('/delete', { hcpJobId: jobId })).data.alreadyGone, true);
+db.jobs[0].deleted_at = null; db.jobs[0].canceled_at = now(); db.jobs[0].work_status = 'user canceled';
+r = await call('/pull?since=');
+assert.equal(r.data.jobs[0].deleted, true); assert.equal(r.data.jobs[0].stage, 'cancelled');
 
 // Bad key -> readable error
 const r3 = await worker.fetch(new Request('https://w.example/check', { headers: { 'X-App-Passcode': 'open sesame' } }), { ...env, HCP_API_KEY: 'nope' });

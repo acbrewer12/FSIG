@@ -33,6 +33,9 @@ export default {
       if (url.pathname === '/push' && request.method === 'POST') {
         return json(await push(env, await request.json()), 200, cors);
       }
+      if (url.pathname === '/delete' && request.method === 'POST') {
+        return json(await removeJob(env, await request.json()), 200, cors);
+      }
       if (url.pathname === '/pull' && request.method === 'GET') {
         return json(await pull(env, url.searchParams.get('since') || ''), 200, cors);
       }
@@ -124,6 +127,24 @@ export async function push(env, b) {
   };
 }
 
+// ── Delete: app -> Housecall Pro ────────────────────────────────────────────
+// HCP's API has no delete or cancel for jobs or customers. The closest safe
+// step: take the job off the schedule and leave a note, so the admin can
+// cancel it in HCP with one tap. Body: { hcpJobId, label }
+export async function removeJob(env, b) {
+  b = b || {};
+  if (!b.hcpJobId) throw httpError(400, 'hcpJobId is needed.');
+  const path = '/jobs/' + encodeURIComponent(b.hcpJobId);
+  const job = await getOrNull(env, path);
+  if (!job || job.deleted_at || job.canceled_at) return { ok: true, alreadyGone: true };
+  let unscheduled = false;
+  try { await hcp(env, 'DELETE', path + '/schedule'); unscheduled = true; }
+  catch (e) { if (!(e.status >= 400 && e.status < 500)) throw e; } // already unscheduled
+  const when = new Date().toISOString().slice(0, 10);
+  await hcp(env, 'POST', path + '/notes', { content: 'Deleted in the crew app on ' + when + (b.label ? ' (' + clean(b.label).slice(0, 200) + ')' : '') + '. Please cancel this job in Housecall Pro.' });
+  return { ok: true, alreadyGone: false, unscheduled, invoiceNumber: job.invoice_number || null };
+}
+
 // ── Pull: Housecall Pro -> app ──────────────────────────────────────────────
 // Returns jobs changed since `since` (ISO), newest first, up to 300.
 export async function pull(env, since) {
@@ -154,7 +175,7 @@ export function normJob(j) {
     invoiceNumber: j.invoice_number || null,
     workStatus: ws,
     stage: stageFor(ws),
-    deleted: !!j.deleted_at,
+    deleted: !!(j.deleted_at || j.canceled_at),
     updatedAt: j.updated_at || j.created_at || null,
     total: typeof j.total_amount === 'number' ? j.total_amount / 100 : null,
     outstanding: typeof j.outstanding_balance === 'number' ? j.outstanding_balance / 100 : null,
@@ -176,7 +197,7 @@ export function normJob(j) {
 // HCP work_status -> app pipeline stage
 export function stageFor(ws) {
   if (!ws) return 'lead';
-  if (ws.includes('cancel')) return 'cancelled';
+  if (ws.includes('cancel')) return 'cancelled';  // "user canceled" / "pro canceled"
   if (ws.includes('complete')) return 'complete';
   if (ws.includes('progress')) return 'in-progress';
   if (ws === 'scheduled') return 'scheduled';

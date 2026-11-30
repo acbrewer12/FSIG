@@ -4485,15 +4485,26 @@
   }
 
   function deleteJob(id) {
-    if (!confirm('Delete this saved job?')) return;
     const jobs = JSON.parse(localStorage.getItem('fsig-jobs') || '[]');
     const deleted = jobs.find(j => j.id === id);
+    const jn = deleted && deleted.state && deleted.state.jobNumber;
+    const hkey = jn ? hcpKey('job', jn) : null;
+    if (!confirm('Delete this saved job' + (deleted && deleted.label ? ' (' + deleted.label + ')' : '') + '?' + hcpDeleteNote(hkey))) return;
     localStorage.setItem('fsig-jobs', JSON.stringify(jobs.filter(j => j.id !== id)));
-    if (deleted && deleted.state && deleted.state.jobNumber) {
-      fbRemove('jobs/' + deleted.state.jobNumber);
-    }
+    if (jn) fbRemove('jobs/' + jn);
+    hcpQueueDelete(hkey, deleted && deleted.label);
     renderJobLog();
     renderCalendar();
+    try { renderPipeline(); } catch(e) {}
+    if (deleted) showUndoBar('Job deleted', function() {
+      const cur = JSON.parse(localStorage.getItem('fsig-jobs') || '[]').filter(j => j.id !== id);
+      cur.unshift(deleted);
+      localStorage.setItem('fsig-jobs', JSON.stringify(cur));
+      hcpCancelDelete(hkey);
+      if (jn) { deleted.updatedAt = Date.now(); fbSet('jobs/' + jn, deleted); }
+      renderJobLog(); renderCalendar();
+      try { renderPipeline(); } catch(e) {}
+    });
   }
 
   function setLogFilter(btn) {
@@ -5173,9 +5184,20 @@
   }
 
   function deleteLead(id) {
-    if (!confirm('Delete this lead?')) return;
+    var lead = getPipeline().find(function(j){ return j.id === id; });
+    var hkey = hcpKey('pipe', id);
+    if (!confirm('Delete this lead' + (lead && lead.name ? ' (' + lead.name + ')' : '') + '?' + hcpDeleteNote(hkey))) return;
     savePipeline(getPipeline().filter(function(j){ return j.id!==id; }));
+    hcpQueueDelete(hkey, lead && lead.name);
     renderPipeline();
+    if (lead) showUndoBar('Lead deleted', function() {
+      var arr = getPipeline().filter(function(j){ return j.id !== id; });
+      lead.updatedAt = Date.now();
+      arr.push(lead);
+      hcpCancelDelete(hkey);
+      savePipeline(arr);
+      renderPipeline();
+    });
   }
 
   // ── Quotes & Estimates ───────────────────────────────────────────────────────
@@ -8511,6 +8533,7 @@ var HCP_JOB_STAGES = { scheduled: 1, 'in-progress': 1 };
 var _hcpLinks = {};
 var _hcpSyncTimer = null;
 var _hcpSyncing = false;
+var _hcpRemoved = [];
 var _hcpDeviceId = (function() {
   var id = localStorage.getItem('fsig-device-id');
   if (!id) { id = 'd' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8); localStorage.setItem('fsig-device-id', id); }
@@ -8670,6 +8693,20 @@ function hcpApplyToApp(key, hj) {
     var j = jobs.find(function(x){ return x.state && x.state.jobNumber === link.appId; });
     if (!j) return true;
     var st = j.state;
+    if (gone && !link.jobDeleted) {
+      // Canceled/deleted in HCP: mark the app job Cancelled (kept in the job log with its photos and maps)
+      var before = JSON.parse(JSON.stringify(j));
+      j.status = 'cancelled'; st.jobStatus = 'cancelled'; j.pipelineStatus = null; j.pipelineHidden = true;
+      _hcpRemoved.push({ label: j.label || link.appId, undo: function() {
+        var cur = []; try { cur = JSON.parse(localStorage.getItem('fsig-jobs') || '[]'); } catch(e) {}
+        var i = cur.findIndex(function(x){ return x.state && x.state.jobNumber === link.appId; });
+        before.updatedAt = Date.now();
+        if (i >= 0) cur[i] = before; else cur.unshift(before);
+        localStorage.setItem('fsig-jobs', JSON.stringify(cur));
+        fbSet('jobs/' + link.appId, before);
+        try { renderJobLog(); renderPipeline(); } catch(e) {}
+      } });
+    }
     if (!gone) {
       j.pipelineStatus = hj.stage;
       if (hj.stage === 'complete') { j.status = 'complete'; st.jobStatus = 'complete'; }
@@ -8694,7 +8731,17 @@ function hcpApplyToApp(key, hj) {
   var p = arr.find(function(x){ return hcpKey('pipe', x.id) === key; });
   if (!p) return true;
   if (gone) {
-    if (String(p.id).indexOf('hcp-') === 0) arr = arr.filter(function(x){ return x !== p; });
+    if (!link.jobDeleted) {
+      // Canceled/deleted in HCP: remove the pipeline card (Undo brings it back)
+      var removed = p;
+      arr = arr.filter(function(x){ return x !== p; });
+      _hcpRemoved.push({ label: p.name || 'Lead', undo: function() {
+        var cur = getPipeline().filter(function(x){ return x.id !== removed.id; });
+        removed.updatedAt = Date.now();
+        cur.push(removed); savePipeline(cur);
+        try { renderPipeline(); } catch(e) {}
+      } });
+    }
   } else {
     p.status = hj.stage;
     if (day) p.startDate = day;
@@ -8741,6 +8788,7 @@ function hcpImportJob(hj) {
 function hcpPull() {
   var st = hcpGetStatus();
   var first = !st.lastPull;
+  _hcpRemoved = [];
   return hcpCall('/pull?since=' + encodeURIComponent(st.lastPull || '')).then(function(d) {
     var imported = 0, updated = 0, retry = false;
     (d.jobs || []).slice().reverse().forEach(function(hj) {
@@ -8758,7 +8806,12 @@ function hcpPull() {
       var next = new Date(Date.parse(d.now) - 120000).toISOString();
       hcpSetStatus({ lastPull: next });
     }
-    return { imported: imported, updated: updated };
+    var rm = _hcpRemoved.slice();
+    if (rm.length) {
+      showUndoBar(rm.length === 1 ? rm[0].label + ' was canceled in Housecall Pro and removed' : rm.length + ' jobs were canceled in Housecall Pro and removed',
+        function() { rm.forEach(function(x){ x.undo(); }); }, 30000);
+    }
+    return { imported: imported, updated: updated, removed: rm.length };
   });
 }
 
@@ -8788,13 +8841,15 @@ function hcpSyncNow(manual) {
   _hcpSyncing = true;
   return hcpTakeLease().then(function(ok) {
     if (!ok && !manual) return null;
-    return hcpPull().then(function(p) {
+    return hcpProcessDeletes().then(function(nDel) {
+     return hcpPull().then(function(p) {
       return hcpPushAll().then(function(s) {
-        var msg = 'Synced: ' + p.imported + ' new from HCP, ' + p.updated + ' updated, ' + s.pushed + ' sent' + (s.failed ? ', ' + s.failed + ' failed' : '');
+        var msg = 'Synced: ' + p.imported + ' new from HCP, ' + p.updated + ' updated, ' + s.pushed + ' sent' + (s.failed ? ', ' + s.failed + ' failed' : '') + (nDel ? ', ' + nDel + ' deleted' : '') + (p.removed ? ', ' + p.removed + ' removed (canceled in HCP)' : '');
         hcpSetStatus({ lastSync: Date.now(), lastResult: msg, lastError: '' });
         if (p.imported || p.updated) { try { renderPipeline(); renderJobLog(); renderCalendar(); } catch(e) {} }
         return msg;
       });
+     });
     });
   }).catch(function(e) {
     hcpSetStatus({ lastSync: Date.now(), lastError: String(e.message || e) });
@@ -8828,6 +8883,97 @@ function hcpInvoiceReady() {
     start: s.jobStartDate || '', end: s.jobEndDate || '', price: total, notes: '' };
   var notes = ['Crew app job ' + (s.jobNumber || ''), s.crewNotes, s.changeOrder ? 'Change order: ' + s.changeOrder : ''].filter(Boolean).join('\n');
   return hcpPushOne(rec, { wantJob: true, lineItems: items, notes: notes, force: true });
+}
+
+
+// ── Deletes: confirm text, Undo bar, and syncing deletes with Housecall Pro ──
+// HCP's API can't delete or cancel jobs or customers. When a linked job is
+// deleted in the app, the Worker takes it off the HCP schedule and adds a note,
+// and the admin gets an alert to cancel it in HCP. The HCP step waits until
+// the Undo window closes, so an undone delete never touches HCP.
+var HCP_UNDO_MS = 15000;
+function hcpDeleteNote(key) {
+  var l = key && _hcpLinks[key];
+  if (!hcpEnabled() || !l || !l.hcpJobId || l.jobDeleted) return '';
+  return '\n\nThis job is also in Housecall Pro' + (l.invoiceNumber ? ' (#' + l.invoiceNumber + ')' : '')
+    + '. It will be taken off the HCP schedule and the admin will be asked to cancel it there.'
+    + ' The customer stays in Housecall Pro.\n\nYou can tap Undo for 15 seconds.';
+}
+function hcpPending() { try { return JSON.parse(localStorage.getItem('fsig-hcp-pending-deletes') || '{}') || {}; } catch(e) { return {}; } }
+function hcpSavePending(p) {
+  localStorage.setItem('fsig-hcp-pending-deletes', JSON.stringify(p));
+  fbSet('hcp/pendingDeletes', p);
+}
+function hcpQueueDelete(key, label) {
+  var l = key && _hcpLinks[key];
+  if (!l) return;
+  if (!l.hcpJobId || l.jobDeleted) { hcpSaveLink(key, Object.assign({}, l, { removedInApp: true })); return; }
+  var p = hcpPending();
+  p[key] = { key: key, hcpJobId: l.hcpJobId, label: label || '', at: Date.now() + HCP_UNDO_MS + 2000 };
+  hcpSavePending(p);
+  hcpScheduleSync(HCP_UNDO_MS + 3000);
+}
+function hcpCancelDelete(key) {
+  if (!key) return;
+  var p = hcpPending();
+  if (p[key]) { delete p[key]; hcpSavePending(p); }
+  var l = _hcpLinks[key];
+  if (l && l.removedInApp) { var l2 = Object.assign({}, l); delete l2.removedInApp; hcpSaveLink(key, l2); }
+}
+function hcpProcessDeletes() {
+  var p = hcpPending(), now = Date.now();
+  var due = Object.keys(p).filter(function(k){ return p[k] && p[k].at <= now; });
+  var chain = Promise.resolve(), done = 0;
+  due.forEach(function(k) {
+    chain = chain.then(function() {
+      var d = p[k];
+      return hcpCall('/delete', { hcpJobId: d.hcpJobId, label: d.label }).then(function(r) {
+        var l = _hcpLinks[k] || {};
+        hcpSaveLink(k, Object.assign({}, l, { jobDeleted: true, removedInApp: true, syncedAt: Date.now() }));
+        var cur = hcpPending(); delete cur[k]; hcpSavePending(cur);
+        done++;
+        if (!r.alreadyGone && localStorage.getItem('fsig-ntfy-topic')) {
+          sendNtfy('Cancel in Housecall Pro' + (d.label ? ': ' + d.label : ''),
+            'This job was deleted in the crew app.' + (r.invoiceNumber ? ' HCP job #' + r.invoiceNumber + '.' : '')
+            + ' It was taken off the HCP schedule. Please cancel it in Housecall Pro.', ['wastebasket']).catch(function(){});
+        }
+      }).catch(function(){ /* try again next sync */ });
+    });
+  });
+  return chain.then(function(){ return done; });
+}
+
+// Undo bar at the bottom of the screen
+var _undoTimer = null, _undoFn = null;
+function showUndoBar(text, onUndo, ms) {
+  var bar = document.getElementById('undo-bar');
+  if (!bar) {
+    bar = document.createElement('div');
+    bar.id = 'undo-bar';
+    bar.setAttribute('role', 'status');
+    bar.style.cssText = 'position:fixed;left:50%;bottom:calc(16px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);z-index:10050;'
+      + 'display:flex;align-items:center;gap:14px;max-width:calc(100vw - 32px);box-sizing:border-box;padding:12px 14px 12px 18px;'
+      + 'background:var(--espresso,#2C241D);color:#fff;border-radius:10px;box-shadow:0 6px 24px rgba(0,0,0,.3);font-size:.9rem';
+    bar.innerHTML = '<span id="undo-bar-text" style="flex:1"></span>'
+      + '<button id="undo-bar-btn" style="background:#fff;color:var(--accent,#8E2C23);border:0;border-radius:6px;padding:8px 16px;font-weight:700;font-size:.9rem;cursor:pointer">Undo</button>'
+      + '<button aria-label="Dismiss" id="undo-bar-x" style="background:transparent;color:#fff;border:0;font-size:1.2rem;cursor:pointer;padding:4px 6px">&times;</button>';
+    document.body.appendChild(bar);
+    document.getElementById('undo-bar-btn').onclick = function() {
+      var fn = _undoFn; hideUndoBar();
+      if (fn) { try { fn(); } catch(e) { console.warn(e); } showLeadToast('&#8635; Restored'); }
+    };
+    document.getElementById('undo-bar-x').onclick = hideUndoBar;
+  }
+  document.getElementById('undo-bar-text').textContent = text;
+  _undoFn = onUndo;
+  bar.style.display = 'flex';
+  clearTimeout(_undoTimer);
+  _undoTimer = setTimeout(hideUndoBar, ms || HCP_UNDO_MS);
+}
+function hideUndoBar() {
+  clearTimeout(_undoTimer); _undoFn = null;
+  var bar = document.getElementById('undo-bar');
+  if (bar) bar.style.display = 'none';
 }
 
 // ── Admin settings ──
@@ -8963,10 +9109,13 @@ function gsheetsCreateLead(row) {
     source: source,
     stage: 'lead',
     created: new Date().toISOString(),
-    fromSheet: true
+    fromSheet: true,
+    status: 'lead',
+    updatedAt: Date.now()
   };
   leads.push(lead);
-  localStorage.setItem('fsig-pipeline', JSON.stringify(leads));
+  // savePipeline also uploads to Firebase, so website leads reach every device
+  if (typeof savePipeline === 'function') savePipeline(leads); else localStorage.setItem('fsig-pipeline', JSON.stringify(leads));
   if (typeof renderPipeline === 'function') renderPipeline();
 
   // Show toast notification
@@ -9118,6 +9267,11 @@ function startFirebaseSync() {
     local.forEach(function(j) { var jn = j.state && j.state.jobNumber; if (jn) byJN[jn] = j; });
     var changed = false;
     var openJobUpdated = false;
+    // A job missing from Firebase was deleted on another device. Drop it here
+    // too, unless it was saved on this device in the last minute (not uploaded yet).
+    Object.keys(byJN).forEach(function(jn) {
+      if (!fbJobs[jn] && (byJN[jn].updatedAt || 0) < Date.now() - 60000 && jn !== currentJobNumber) { delete byJN[jn]; changed = true; }
+    });
     Object.keys(fbJobs).forEach(function(jn) {
       var fbJ = fbJobs[jn];
       var localJ = byJN[jn];
@@ -9166,12 +9320,23 @@ function startFirebaseSync() {
     var local = [];
     try { local = JSON.parse(localStorage.getItem('fsig-pipeline') || '[]'); } catch(e) {}
     var byId = {};
-    local.forEach(function(j) { if (j.id) byId[j.id] = j; });
+    var remoteIds = {};
+    arr.forEach(function(j) { if (j && j.id) remoteIds[j.id] = 1; });
+    // Leads missing from Firebase were deleted on another device; keep only
+    // ones changed here in the last minute (not uploaded yet).
+    var keptLocalOnly = false;
+    local.forEach(function(j) {
+      if (!j.id) return;
+      var recent = (j.updatedAt || j.createdAt || 0) > Date.now() - 60000;
+      if (remoteIds[j.id] || recent) byId[j.id] = j;
+      else if (j.fromSheet) { byId[j.id] = j; keptLocalOnly = true; } // website lead never uploaded
+    });
     arr.forEach(function(j) {
       if (!j || !j.id) return;
       if (!byId[j.id] || (j.updatedAt || 0) >= (byId[j.id].updatedAt || 0)) byId[j.id] = j;
     });
     localStorage.setItem('fsig-pipeline', JSON.stringify(Object.values(byId)));
+    if (keptLocalOnly) savePipeline(Object.values(byId));
     try { renderPipeline(); } catch(e) {}
     try { updateBossDashboard(); } catch(e) {}
   }, _fbPermErr);
@@ -9207,6 +9372,9 @@ function startFirebaseSync() {
     if (!v || typeof v !== 'object') return;
     _hcpLinks = v;
     localStorage.setItem('fsig-hcp-links', JSON.stringify(v));
+  }, _fbPermErr);
+  _fbDb.ref('fsig/hcp/pendingDeletes').on('value', function(snap) {
+    localStorage.setItem('fsig-hcp-pending-deletes', JSON.stringify(snap.val() || {}));
   }, _fbPermErr);
   _fbDb.ref('fsig/hcp/status').on('value', function(snap) {
     var v = snap.val();

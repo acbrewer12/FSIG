@@ -14,6 +14,8 @@ code, which is public.
 | App → HCP | Contact, address and start date changes made in the app. |
 | HCP → App | Status, schedule, total, contact and address changes on linked jobs. |
 | HCP → App | New HCP jobs (not made by the app) appear as pipeline cards. |
+| App → HCP | **Deleting** a lead or job that has an HCP job: after the 15-second Undo window, the HCP job is taken off the schedule, gets a note, and the admin gets an alert to cancel it. HCP's API has no delete or cancel, so the last tap happens in HCP. The customer stays in HCP. |
+| HCP → App | A job **canceled or deleted** in HCP removes its pipeline card, or marks a saved job Cancelled (kept with its photos). An Undo bar shows for 30 seconds. |
 
 Rules: HCP wins for status, prices and the schedule it changed. The app keeps
 crew-only details (maps, photos, checklists). Completed jobs are only sent to
@@ -23,7 +25,9 @@ Sync runs every 3 minutes on whichever device has the app open (one device at
 a time), and a few seconds after any job or lead is saved. Admin Settings has
 **Sync Now**.
 
-Not synced: deletes, HCP estimates and HCP leads. A customer edited in HCP
+Every delete in the app asks first and shows an Undo bar at the bottom.
+
+Not synced: deleting customers (HCP's API can't), HCP estimates and HCP leads. A customer edited in HCP
 shows up in the app the next time one of their jobs changes.
 
 ## Setup (about 10 minutes)
@@ -52,6 +56,6 @@ the app, and brings open HCP jobs into the pipeline.
 
 ## Code
 
-- `src/index.js`: the Worker (`/health`, `/check`, `/push`, `/pull`)
+- `src/index.js`: the Worker (`/health`, `/check`, `/push`, `/pull`, `/delete`)
 - `test/worker.test.mjs`: tests against a fake HCP (`node hcp-worker/test/worker.test.mjs`)
 - `.github/workflows/deploy-hcp-worker.yml`: deploys on changes to `hcp-worker/`

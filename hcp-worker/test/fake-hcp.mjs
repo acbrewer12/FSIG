@@ -49,6 +49,15 @@ globalThis.fetch = async (url, init = {}) => {
   if ((m = u.pathname.match(/^\/jobs\/([^/]+)$/))) {
     const j = db.jobs.find(x => x.id === m[1]); return j ? res(200, j) : res(404, {});
   }
+  if ((m = u.pathname.match(/^\/jobs\/([^/]+)\/schedule$/)) && method === 'DELETE') {
+    const j = db.jobs.find(x => x.id === m[1]);
+    if (!j.schedule || !j.schedule.scheduled_start) return res(422, { error: 'not scheduled' });
+    j.schedule = {}; j.work_status = 'needs scheduling'; j.updated_at = now(); return res(204, {});
+  }
+  if ((m = u.pathname.match(/^\/jobs\/([^/]+)\/notes$/)) && method === 'POST') {
+    const j = db.jobs.find(x => x.id === m[1]);
+    (j.notes = j.notes || []).push({ id: id('note'), content: body.content }); j.updated_at = now(); return res(201, {});
+  }
   if ((m = u.pathname.match(/^\/jobs\/([^/]+)\/schedule$/)) && method === 'PUT') {
     const j = db.jobs.find(x => x.id === m[1]);
     j.schedule = { scheduled_start: body.start_time, scheduled_end: body.end_time }; j.work_status = 'scheduled'; j.updated_at = now();
@@ -56,5 +65,5 @@ globalThis.fetch = async (url, init = {}) => {
   }
   return res(404, { error: 'no route ' + method + ' ' + u.pathname });
 };
-export function res(status, obj) { return new Response(JSON.stringify(obj), { status, headers: { 'Content-Type': 'application/json' } }); }
+export function res(status, obj) { return new Response(status === 204 ? null : JSON.stringify(obj), { status, headers: { 'Content-Type': 'application/json' } }); }
 
