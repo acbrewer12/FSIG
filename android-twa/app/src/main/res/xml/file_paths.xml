@@ -1,4 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- androidbrowserhelper saves the splash image to getFilesDir()/twa_splash/ and
+     shares it with the browser through this FileProvider. The root must cover that
+     internal folder: an external-path root made getUriForFile() throw and the app
+     crashed on every launch. -->
 <paths>
-    <external-path name="external_files" path="." />
+    <files-path path="twa_splash/" name="twa_splash" />
 </paths>
