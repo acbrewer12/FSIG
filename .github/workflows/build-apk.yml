@@ -107,6 +107,8 @@ jobs:
           make_latest: true
 
       - name: Distribute to testers via Firebase App Distribution
+        # FIREBASE_APP_ID must belong to a Firebase Android app registered as com.hollidaywelding.hwfs.
+        continue-on-error: true
         if: github.event_name != 'pull_request' && env.FIREBASE_APP_ID != ''
         uses: wzieba/Firebase-Distribution-Github-Action@v1
         with:

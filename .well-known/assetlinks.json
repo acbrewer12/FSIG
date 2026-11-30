@@ -5,6 +5,18 @@
     ],
     "target": {
       "namespace": "android_app",
+      "package_name": "com.hollidaywelding.hwfs",
+      "sha256_cert_fingerprints": [
+        "72:63:CE:16:2A:9E:69:77:9A:66:82:D9:A7:A3:D5:4D:83:CD:14:8E:E4:88:C4:4D:2C:F8:A8:13:8C:0C:38:1D"
+      ]
+    }
+  },
+  {
+    "relation": [
+      "delegate_permission/common.handle_all_urls"
+    ],
+    "target": {
+      "namespace": "android_app",
       "package_name": "com.hollidaywelding.fsig",
       "sha256_cert_fingerprints": [
         "72:63:CE:16:2A:9E:69:77:9A:66:82:D9:A7:A3:D5:4D:83:CD:14:8E:E4:88:C4:4D:2C:F8:A8:13:8C:0C:38:1D"
