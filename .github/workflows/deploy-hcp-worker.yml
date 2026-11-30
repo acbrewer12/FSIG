@@ -1,0 +1,78 @@
+name: Deploy Housecall Pro bridge
+
+# Deploys hcp-worker/ to Cloudflare Workers and stores its secrets.
+# Needs these repository secrets (Settings > Secrets and variables > Actions):
+#   CLOUDFLARE_API_TOKEN   Cloudflare token from the "Edit Cloudflare Workers" template
+#   CLOUDFLARE_ACCOUNT_ID  Cloudflare account ID
+#   HCP_API_KEY            Housecall Pro API key
+#   HCP_APP_PASSCODE       Any passphrase; the app sends it to the Worker
+
+on:
+  push:
+    branches: [claude/house-asymmetry-app-qr6f9w]
+    paths: ['hcp-worker/**', '.github/workflows/deploy-hcp-worker.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy-hcp-worker
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check secrets
+        id: check
+        env:
+          CF: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          ACC: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          KEY: ${{ secrets.HCP_API_KEY }}
+          PASS: ${{ secrets.HCP_APP_PASSCODE }}
+        run: |
+          missing=""
+          [ -z "$CF" ]   && missing="$missing CLOUDFLARE_API_TOKEN"
+          [ -z "$ACC" ]  && missing="$missing CLOUDFLARE_ACCOUNT_ID"
+          [ -z "$KEY" ]  && missing="$missing HCP_API_KEY"
+          [ -z "$PASS" ] && missing="$missing HCP_APP_PASSCODE"
+          if [ -n "$missing" ]; then
+            echo "::warning::Housecall Pro bridge not deployed. Missing secrets:$missing"
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - uses: actions/checkout@v4
+        if: steps.check.outputs.ready == 'true'
+
+      - name: Deploy Worker
+        id: deploy
+        if: steps.check.outputs.ready == 'true'
+        uses: cloudflare/wrangler-action@v3
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          workingDirectory: hcp-worker
+          secrets: |
+            HCP_API_KEY
+            APP_PASSCODE
+        env:
+          HCP_API_KEY: ${{ secrets.HCP_API_KEY }}
+          APP_PASSCODE: ${{ secrets.HCP_APP_PASSCODE }}
+
+      - name: Show Worker address
+        if: steps.check.outputs.ready == 'true'
+        env:
+          OUT: ${{ steps.deploy.outputs.command-output }}
+        run: |
+          url=$(printf '%s' "$OUT" | grep -oE 'https://[a-zA-Z0-9.-]+\.workers\.dev' | head -1)
+          echo "Worker address: ${url:-see deploy log above}"
+          {
+            echo "## Housecall Pro bridge deployed"
+            echo ""
+            echo "Paste this address into the app: Admin Settings > Housecall Pro > Bridge address"
+            echo ""
+            echo "\`${url:-see the Deploy Worker step log}\`"
+          } >> "$GITHUB_STEP_SUMMARY"
