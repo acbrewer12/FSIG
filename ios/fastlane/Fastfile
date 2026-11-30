@@ -1,7 +1,7 @@
 # App Store Connect steps for the iOS build. CI calls these lanes; they read the
 # API key from environment variables (GitHub secrets), never from files in the repo.
 
-BUNDLE_ID = "com.hollidaywelding.fsig"
+BUNDLE_ID = "com.hollidaywelding.hwfs"
 TESTER_GROUP = ENV.fetch("TESTFLIGHT_GROUP", "Staff")
 
 default_platform(:ios)

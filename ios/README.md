@@ -14,7 +14,7 @@ offline screen with a retry button. Web changes go live without a new app build.
 - A scheduled run on the 1st of each month uploads a fresh build, because TestFlight
   builds expire after 90 days.
 
-Bundle ID: `com.hollidaywelding.fsig` · Home screen name: `HW Staff` (`CFBundleDisplayName`
+Bundle ID: `com.hollidaywelding.hwfs` · Home screen name: `HW Staff` (`CFBundleDisplayName`
 in `project.yml`).
 
 ## Secrets
