@@ -8348,7 +8348,7 @@ function openAdminPanel() {
   var gsInt = document.getElementById('gsheets-interval');
   if (gsInt && gsCfg.interval !== undefined) gsInt.value = String(gsCfg.interval);
   var gsSt = document.getElementById('gsheets-status');
-  if (gsSt) gsSt.textContent = _fbDb ? '&#9889; Firebase active — real-time sync on' : 'Firebase not connected';
+  if (gsSt) gsSt.textContent = _fbDb ? '\u26A1 Firebase active — real-time sync on' : 'Firebase not connected';
   // Load Google auth config
   var gaCfg = {};
   try { gaCfg = JSON.parse(localStorage.getItem('fsig-google-auth') || '{}'); } catch(e) {}
